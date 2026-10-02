@@ -35,6 +35,18 @@ class Validate extends Template
         return $this->_urlBuilder->getUrl('checkout', ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]]);
     }
 
+    /**
+     * Get the Amazon checkout session ID to carry through the password confirmation, if any
+     *
+     * @return string
+     */
+    public function getCheckoutSessionId()
+    {
+        $checkoutSessionId = (string)$this->getRequest()->getParam('amazonCheckoutSessionId');
+
+        return preg_match('/^[A-Za-z0-9-]{1,100}$/', $checkoutSessionId) ? $checkoutSessionId : '';
+    }
+
     public function isGuestCheckoutEnabled()
     {
         return $this->_scopeConfig->getValue('checkout/options/guest_checkout');

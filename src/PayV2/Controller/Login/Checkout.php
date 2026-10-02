@@ -45,7 +45,9 @@ class Checkout extends \Amazon\PayV2\Controller\Login
                         $quote->save();
                     }
                 }
-            } else {
+            } elseif (!$this->customerSession->isLoggedIn()) {
+                // Anyone can send a shopper to this return URL with their own checkout session, so it never
+                // matches or links the account of a logged-in customer: they just continue to the checkout
                 $amazonCustomer = $this->createAmazonCustomerFromSession($checkoutSession);
                 if ($amazonCustomer) {
                     $processed = $this->processAmazonCustomer($amazonCustomer);
@@ -54,7 +56,7 @@ class Checkout extends \Amazon\PayV2\Controller\Login
                         $this->session->setValidationCredentials($processed);
                         $this->session->setAmazonCustomer($amazonCustomer);
                         return $this->_redirect($this->_url->getUrl('*/*/validate', ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]]));
-                    } elseif (!$this->customerSession->isLoggedIn()) {
+                    } else {
                         $this->session->login($processed);
                     }
                 }
@@ -81,12 +83,10 @@ class Checkout extends \Amazon\PayV2\Controller\Login
             return $this->createCustomer($amazonCustomer);
         }
 
+        // An Amazon ID is never linked to an existing account without the password of that account,
+        // and this applies to a logged-in session too
         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
-            if (! $this->session->isLoggedIn()) {
-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
-            }
-
-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
+            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
         }
 
         return $customerData;
