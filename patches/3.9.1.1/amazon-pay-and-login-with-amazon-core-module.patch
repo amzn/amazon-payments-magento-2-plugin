@@ -1,0 +1,26 @@
+diff --git a/composer.json b/composer.json
+index ec53e1f6..b741131c 100644
+--- a/composer.json
++++ b/composer.json
+@@ -2,7 +2,7 @@
+   "name": "amzn/amazon-pay-and-login-with-amazon-core-module",
+   "description": "Shared functionality for Amazon Pay and Login with Amazon modules",
+   "type": "magento2-module",
+-  "version": "3.9.1",
++  "version": "3.9.1.1",
+   "abandoned": "amzn/amazon-pay-v2-magento-2-module",
+   "license": [
+     "Apache-2.0"
+diff --git a/etc/module.xml b/etc/module.xml
+index d8615987..fc4b061e 100644
+--- a/etc/module.xml
++++ b/etc/module.xml
+@@ -16,7 +16,7 @@
+  */
+ -->
+ <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+-    <module name="Amazon_Core" setup_version="3.9.1">
++    <module name="Amazon_Core" setup_version="3.9.1.1">
+         <sequence>
+             <module name="Magento_Store"/>
+             <module name="Magento_Customer"/>
