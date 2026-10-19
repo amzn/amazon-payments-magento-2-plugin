@@ -15,7 +15,7 @@ Install `composer-patches`:
 composer require cweagans/composer-patches
 ```
 
-### 3. Add the patches to `composer.json`
+### 2. Add the patches to `composer.json`
 
 Add the patches for your bundled version to the `extra` section of your Magento `composer.json`. The example below is for Magento 2.3.7-p4.
 
@@ -38,7 +38,7 @@ Add the patches for your bundled version to the `extra` section of your Magento 
 
 Apply all three patches.
 
-### 4. Apply the patches
+### 3. Apply the patches
 
 ```
 composer -v install
@@ -65,7 +65,7 @@ The paths in each patch start at the package folder, so `-d` has to point at tha
 
 To undo a patch applied this way, run the same command with `-R`.
 
-### 5. Deploy the change in Magento
+### 4. Deploy the change in Magento
 
 ```
 php bin/magento setup:di:compile
@@ -73,7 +73,7 @@ php bin/magento setup:static-content:deploy
 php bin/magento cache:clean
 ```
 
-### 6. Check the update
+### 5. Check the update
 
 - In the Magento admin, go to **Stores > Configuration > Sales > Payment Methods > Amazon Pay**. The module version shows your bundled version with `.1` added, for example `3.9.2.1` on Magento 2.3.7-p4. The same version is sent to Amazon as "Plugin Version" in the order reference's custom information.
 - `setup_module` and `composer show` keep the bundled version: the patch adds `.1` in code, not in `module.xml` or `composer.json`.
