@@ -68,21 +68,15 @@ To undo a patch applied this way, run the same command with `-R`.
 ### 5. Deploy the change in Magento
 
 ```
-php bin/magento setup:upgrade
 php bin/magento setup:di:compile
 php bin/magento setup:static-content:deploy
 php bin/magento cache:clean
 ```
 
-`setup:upgrade` is required because the update raises the module version. Until it runs, Magento shows "Please upgrade your database".
-
 ### 6. Check the update
 
-- In the Magento admin, go to **Stores > Configuration > Sales > Payment Methods > Amazon Pay**. The module version shows the updated version, for example `3.9.1.1`.
-- All three modules show the updated version:
-  ```
-  SELECT module, schema_version, data_version FROM setup_module WHERE module LIKE 'Amazon\_%';
-  ```
+- In the Magento admin, go to **Stores > Configuration > Sales > Payment Methods > Amazon Pay**. The module version shows your bundled version with `.1` added, for example `3.9.2.1` on Magento 2.3.7-p4. The same version is sent to Amazon as "Plugin Version" in the order reference's custom information.
+- `setup_module` and `composer show` keep the bundled version: the patch adds `.1` in code, not in `module.xml` or `composer.json`.
 
 ### Installations from GitHub
 

@@ -1,29 +1,27 @@
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/composer.json b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/composer.json
-index ec53e1f6..b741131c 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/composer.json
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/composer.json
-@@ -2,7 +2,7 @@
-   "name": "amzn/amazon-pay-and-login-with-amazon-core-module",
-   "description": "Shared functionality for Amazon Pay and Login with Amazon modules",
-   "type": "magento2-module",
--  "version": "3.9.1",
-+  "version": "3.9.1.1",
-   "abandoned": "amzn/amazon-pay-v2-magento-2-module",
-   "license": [
-     "Apache-2.0"
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/etc/module.xml b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/etc/module.xml
-index d8615987..fc4b061e 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/etc/module.xml
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/etc/module.xml
-@@ -16,7 +16,7 @@
-  */
- -->
- <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
--    <module name="Amazon_Core" setup_version="3.9.1">
-+    <module name="Amazon_Core" setup_version="3.9.1.1">
-         <sequence>
-             <module name="Magento_Store"/>
-             <module name="Magento_Customer"/>
+diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/Helper/Data.php b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/Helper/Data.php
+index dc26dd9d..ee60e4e2 100755
+--- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/Helper/Data.php
++++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Core/Helper/Data.php
+@@ -777,13 +777,17 @@ class Data extends AbstractHelper
+     }
+ 
+     /**
+-     * @return null
++     * Module version shown in the admin and sent to Amazon. The Amazon Sign-in account linking update adds ".1" to
++     * setup_version (for example 3.9.2 -> 3.9.2.1) instead of changing module.xml, so the patch applies to every
++     * bundled version.
++     *
++     * @return string|null
+      */
+     public function getVersion()
+     {
+         $version = $this->moduleList->getOne('Amazon_Core');
+         if ($version && isset($version['setup_version'])) {
+-            return $version['setup_version'];
++            return $version['setup_version'] . '.1';
+         } else {
+             return null;
+         }
 diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/Controller/Login.php b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/Controller/Login.php
 index 2e7835bc..063db016 100755
 --- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/Controller/Login.php
@@ -524,19 +522,6 @@ index 257316c5..2e41d9f1 100755
 +            && strcasecmp($amazonEmail, (string)$customer->getEmail()) === 0;
 +    }
  }
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/composer.json b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/composer.json
-index 7451bf71..ad4754fa 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/composer.json
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/composer.json
-@@ -2,7 +2,7 @@
-   "name": "amzn/login-with-amazon-module",
-   "description": "Login with Amazon module",
-   "type": "magento2-module",
--  "version": "3.9.1",
-+  "version": "3.9.1.1",
-   "abandoned": "amzn/amazon-pay-v2-magento-2-module",
-   "license": [
-     "Apache-2.0"
 diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/di.xml b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/di.xml
 index 2ae53127..74472bec 100644
 --- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/di.xml
@@ -608,19 +593,6 @@ index 00000000..6778977f
 +<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Customer:etc/sections.xsd">
 +    <action name="amazon/login/validatepost"/>
 +</config>
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/module.xml b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/module.xml
-index eb2dd218..91149f79 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/module.xml
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/etc/module.xml
-@@ -16,7 +16,7 @@
-  */
- -->
- <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
--    <module name="Amazon_Login" setup_version="3.9.1">
-+    <module name="Amazon_Login" setup_version="3.9.1.1">
-         <sequence>
-             <module name="Amazon_Core"/>
-         </sequence>
 diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/i18n/en_US.csv b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/i18n/en_US.csv
 index 6f1e9c82..3bf8f083 100644
 --- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Login/i18n/en_US.csv
@@ -788,32 +760,6 @@ index 11fc3867..f8db0783 100644
          }
      });
  
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/composer.json b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/composer.json
-index 3585cfec..b1755e9c 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/composer.json
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/composer.json
-@@ -2,7 +2,7 @@
-   "name": "amzn/amazon-pay-module",
-   "description": "Amazon Pay module",
-   "type": "magento2-module",
--  "version": "3.9.1",
-+  "version": "3.9.1.1",
-   "abandoned": "amzn/amazon-pay-v2-magento-2-module",
-   "license": [
-     "Apache-2.0"
-diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/etc/module.xml b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/etc/module.xml
-index d6eb45f4..de6a7bba 100644
---- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/etc/module.xml
-+++ b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/etc/module.xml
-@@ -16,7 +16,7 @@
-  */
- -->
- <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
--    <module name="Amazon_Payment" setup_version="3.9.1" >
-+    <module name="Amazon_Payment" setup_version="3.9.1.1" >
-         <sequence>
-             <module name="Amazon_Core"/>
-             <module name="Amazon_Login"/>
 diff --git a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/view/frontend/web/js/amazon-button.js b/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/view/frontend/web/js/amazon-button.js
 index 87bf11f8..ef95b7c6 100644
 --- a/vendor/amzn/amazon-pay-and-login-magento-2-module/src/Payment/view/frontend/web/js/amazon-button.js
