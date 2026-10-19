@@ -24,13 +24,13 @@ Add the patches for your bundled version to the `extra` section of your Magento 
         "composer-exit-on-patch-failure": true,
         "patches": {
             "amzn/amazon-pay-and-login-with-amazon-core-module": {
-                "Amazon Pay 3.9.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.1.1/amazon-pay-and-login-with-amazon-core-module.patch"
+                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/amazon-pay-and-login-with-amazon-core-module.patch"
             },
             "amzn/login-with-amazon-module": {
-                "Amazon Pay 3.9.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.1.1/login-with-amazon-module.patch"
+                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/login-with-amazon-module.patch"
             },
             "amzn/amazon-pay-module": {
-                "Amazon Pay 3.9.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.1.1/amazon-pay-module.patch"
+                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/amazon-pay-module.patch"
             }
         }
     }
@@ -84,7 +84,7 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [3.0.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/3.0.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, a patch for the latest GitHub version, 3.9.1, raises it to 3.9.1.1: [3.9.1](patches/3.9.1). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
+If you can't update, a patch for the latest GitHub version, 3.9.2, raises it to 3.9.2.1: [3.9.2](patches/3.9.2). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
 - **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 3](#3-add-the-patches-to-composerjson).
 - **In `app/code`**, with the modules in `app/code/Amazon/Core`, `Login` and `Payment`, from the Magento root:
   ```
