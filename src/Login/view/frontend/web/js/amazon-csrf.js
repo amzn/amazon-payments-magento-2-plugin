@@ -38,14 +38,17 @@ define([
         },
 
         /**
-         * Check if Amazon CSRF cookie is valid and clear cookie
+         * Check if Amazon CSRF cookie is valid, clearing it if not
+         * A valid cookie is kept for the login return, which checks it again on the server and clears it
          * @param {String} stateString
          * @returns {Boolean}
          */
         isValid: function (stateString) {
             var isValid = $.mage.cookies.get(this.options.cookieName) === stateString;
 
-            this.clear(); // always clear nonce when validating
+            if (!isValid) {
+                this.clear();
+            }
 
             return isValid;
         },

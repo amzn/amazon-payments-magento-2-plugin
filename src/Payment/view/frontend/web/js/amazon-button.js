@@ -98,7 +98,8 @@ define([
                     customerData.invalidate(sections);
                 }
                 $.mage.cookies.set('amazon_Login_accessToken', event.access_token);
-                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
+                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token +
+                    '&state=' + encodeURIComponent(event.state);
                 // jscs:enable requireCamelCaseOrUpperCaseIdentifiers
             },
 
