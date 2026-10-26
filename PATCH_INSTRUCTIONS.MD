@@ -25,13 +25,13 @@ Add the patches to the `extra` section of your Magento `composer.json`:
         "composer-exit-on-patch-failure": true,
         "patches": {
             "amzn/amazon-pay-and-login-with-amazon-core-module": {
-                "Amazon Pay 4.2.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1.1/amazon-pay-and-login-with-amazon-core-module.patch"
+                "Amazon Pay 4.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1/amazon-pay-and-login-with-amazon-core-module.patch"
             },
             "amzn/login-with-amazon-module": {
-                "Amazon Pay 4.2.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1.1/login-with-amazon-module.patch"
+                "Amazon Pay 4.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1/login-with-amazon-module.patch"
             },
             "amzn/amazon-pay-module": {
-                "Amazon Pay 4.2.1.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1.1/amazon-pay-module.patch"
+                "Amazon Pay 4.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.1/amazon-pay-module.patch"
             }
         }
     }
