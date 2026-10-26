@@ -24,13 +24,13 @@ Add the patches for your bundled version to the `extra` section of your Magento 
         "composer-exit-on-patch-failure": true,
         "patches": {
             "amzn/amazon-pay-and-login-with-amazon-core-module": {
-                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/amazon-pay-and-login-with-amazon-core-module.patch"
+                "Amazon Pay 3.9.2": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2/amazon-pay-and-login-with-amazon-core-module.patch"
             },
             "amzn/login-with-amazon-module": {
-                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/login-with-amazon-module.patch"
+                "Amazon Pay 3.9.2": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2/login-with-amazon-module.patch"
             },
             "amzn/amazon-pay-module": {
-                "Amazon Pay 3.9.2.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2.1/amazon-pay-module.patch"
+                "Amazon Pay 3.9.2": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.9.2/amazon-pay-module.patch"
             }
         }
     }

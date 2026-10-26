@@ -1,0 +1,34 @@
+diff --git a/view/frontend/web/js/amazon-button.js b/view/frontend/web/js/amazon-button.js
+index 87bf11f8..ef95b7c6 100644
+--- a/view/frontend/web/js/amazon-button.js
++++ b/view/frontend/web/js/amazon-button.js
+@@ -46,6 +46,7 @@ define([
+                 _this = this;
+ 
+                 this._verifyAmazonConfig();
++                amazonCsrf.load();
+ 
+                 if (typeof OffAmazonPayments === 'undefined') {
+                     // async render
+@@ -79,9 +80,10 @@ define([
+              * Validate CSRF cookie and redirect to HTTPS
+              */
+             secureHttpsCallback: function (event) {
+-                var sections = sectionConfig.getAffectedSections(_this.options.loginPostUrl);
++                var sections = sectionConfig.getAffectedSections(_this.options.loginPostUrl),
++                    state = event.state;
+ 
+-                if (!event.state || !amazonCsrf.isValid(event.state)) {
++                if (!state || !amazonCsrf.isValid(state)) {
+                     window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
+ 
+                     return window.location;
+@@ -98,7 +100,7 @@ define([
+                     customerData.invalidate(sections);
+                 }
+                 $.mage.cookies.set('amazon_Login_accessToken', event.access_token);
+-                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
++                window.location = amazonCsrf.getRedirectUrl(_this.options.redirectUrl, event.access_token, state);
+                 // jscs:enable requireCamelCaseOrUpperCaseIdentifiers
+             },
+ 
