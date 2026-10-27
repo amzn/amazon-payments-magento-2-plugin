@@ -1,0 +1,27 @@
+diff --git a/view/frontend/web/js/amazon-button.js b/view/frontend/web/js/amazon-button.js
+index fabe679..f139fac 100644
+--- a/view/frontend/web/js/amazon-button.js
++++ b/view/frontend/web/js/amazon-button.js
+@@ -18,11 +18,12 @@ define([
+     'Magento_Customer/js/section-config',
+     'Amazon_Payment/js/model/amazonPaymentConfig',
+     'amazonCsrf',
++    'amazonAuthorize',
+     'modernizr/modernizr',
+     'amazonCore',
+     'jquery/ui',
+     'uiRegistry',
+-], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf) {
++], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, amazonAuthorize) {
+     'use strict';
+     var _this,
+         $button;
+@@ -87,7 +88,7 @@ define([
+                 if (sections) {
+                     customerData.invalidate(sections);
+                 }
+-                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
++                amazonAuthorize.redirect(_this.options.redirectUrl, event.access_token);
+                 // jscs:enable requireCamelCaseOrUpperCaseIdentifiers
+             },
+ 
