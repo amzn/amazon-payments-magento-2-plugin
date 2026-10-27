@@ -26,6 +26,8 @@ use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Customer\Model\Url;
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Psr\Log\LoggerInterface;
 use Amazon\Login\Model\Customer\MatcherInterface;
 use Amazon\Login\Api\CustomerLinkManagementInterface;
@@ -92,6 +94,11 @@ abstract class Login extends Action
     protected $logger;
 
     /**
+     * @var FormKeyValidator
+     */
+    protected $formKeyValidator;
+
+    /**
      * Login constructor.
      * @param Context $context
      * @param AmazonCustomerFactory $amazonCustomerFactory
@@ -106,6 +113,7 @@ abstract class Login extends Action
      * @param CustomerSession $customerSession
      * @param Session $session
      * @param LoggerInterface $logger
+     * @param FormKeyValidator|null $formKeyValidator
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -120,7 +128,8 @@ abstract class Login extends Action
         CustomerLinkManagementInterface $customerLinkManagement,
         CustomerSession $customerSession,
         Session $session,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        FormKeyValidator $formKeyValidator = null
     ) {
         $this->amazonCustomerFactory       = $amazonCustomerFactory;
         $this->clientFactory               = $clientFactory;
@@ -133,6 +142,8 @@ abstract class Login extends Action
         $this->customerSession             = $customerSession;
         $this->session                     = $session;
         $this->logger                      = $logger;
+        $this->formKeyValidator            = $formKeyValidator
+            ?: ObjectManager::getInstance()->get(FormKeyValidator::class);
         parent::__construct($context);
     }
 
@@ -176,11 +187,27 @@ abstract class Login extends Action
     }
 
     /**
-     * @return string
+     * Check the request was posted by the store's own sign-in script in this browser
+     *
+     * Magento 2.2 has no HttpPostActionInterface, so check for POST and the form key here.
+     *
+     * @return bool
+     */
+    protected function isValidRequest()
+    {
+        return $this->getRequest()->isPost() && $this->formKeyValidator->validate($this->getRequest());
+    }
+
+    /**
+     * Redirect buyer to Magento customer login URL
+     *
+     * Without a referer back to this page, which would send the shopper back to the sign-in return after login.
+     *
+     * @return \Magento\Framework\App\ResponseInterface
      */
     protected function getRedirectLogin()
     {
-        return $this->_redirect($this->customerUrl->getLoginUrl());
+        return $this->_redirect(Url::ROUTE_ACCOUNT_LOGIN);
     }
 
     /**
