@@ -26,6 +26,8 @@
                   method="post"
                   id="form-validate"
                   data-mage-init='{"validation":{}}'>
+                <?php /* @noEscape */ echo $block->getBlockHtml('formkey') ?>
+
                 <fieldset class="fieldset" data-hasrequired="<?php /* @noEscape */ echo __('* Required Fields') ?>">
                     <div class="field email required">
                         <label for="password" class="label"><span><?php /* @noEscape */ echo __('Password') ?></span></label>
