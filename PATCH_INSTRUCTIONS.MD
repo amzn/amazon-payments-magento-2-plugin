@@ -50,7 +50,7 @@ composer update --lock
 
 You can also apply the patches with the `patch` utility directly. Composer puts the original files back the next time it reinstalls the package (for example on `composer install` from a clean `vendor`, or a Magento upgrade). Use this only to check a patch, or when you re-apply it after every Composer run.
 
-Download the three patch files from [patches/4.2.1.1](patches/4.2.1.1) into the Magento root, then check that each one applies. `--dry-run` changes no files:
+Download the three patch files from [patches/4.2.1](patches/4.2.1) into the Magento root, then check that each one applies. `--dry-run` changes no files:
 
 ```
 patch -d vendor/amzn/amazon-pay-and-login-with-amazon-core-module -p1 --dry-run < amazon-pay-and-login-with-amazon-core-module.patch
@@ -85,7 +85,7 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [4.0.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/4.0.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, a patch for the latest GitHub version, 4.2.1, raises it to 4.2.1.1: [amazon-pay-and-login-magento-2-module.patch](patches/4.2.1.1/amazon-pay-and-login-magento-2-module.patch). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
+If you can't update, a patch for the latest GitHub version, 4.2.1, raises it to 4.2.1.1: [amazon-pay-and-login-magento-2-module.patch](patches/4.2.1/amazon-pay-and-login-magento-2-module.patch). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
 - **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 2](#2-add-the-patches-to-composerjson).
 - **In `app/code`**, with the modules in `app/code/Amazon/Core`, `Login` and `Payment`, from the Magento root:
   ```
