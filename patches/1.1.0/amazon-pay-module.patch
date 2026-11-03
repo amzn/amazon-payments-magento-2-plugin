@@ -1,0 +1,39 @@
+diff --git a/Helper/Data.php b/Helper/Data.php
+index 73b10582..4917a220 100644
+--- a/Helper/Data.php
++++ b/Helper/Data.php
+@@ -45,6 +45,7 @@ class Data extends AbstractHelper
+      */
+     public function getModuleVersion()
+     {
+-        return $this->moduleList->getOne(static::MODULE_CODE)['setup_version'];
++        // The Amazon Sign-in account linking update adds ".1" to the version it reports
++        return $this->moduleList->getOne(static::MODULE_CODE)['setup_version'] . '.1';
+     }
+ }
+diff --git a/view/frontend/web/js/amazon-button.js b/view/frontend/web/js/amazon-button.js
+index 8016052c..bb40d8f9 100644
+--- a/view/frontend/web/js/amazon-button.js
++++ b/view/frontend/web/js/amazon-button.js
+@@ -18,10 +18,11 @@ define([
+     'Magento_Customer/js/section-config',
+     'Amazon_Payment/js/model/amazonPaymentConfig',
+     'amazonCsrf',
++    'amazonAuthorize',
+     'modernizr/modernizr',
+     'amazonCore',
+     'jquery/ui'
+-], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf) {
++], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, amazonAuthorize) {
+     "use strict";
+ 
+     var _this,
+@@ -72,7 +73,7 @@ define([
+             if (sections) {
+                 customerData.invalidate(sections);
+             }
+-            window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
++            amazonAuthorize.redirect(_this.options.redirectUrl, event.access_token);
+         },
+         _popupCallback: function () {
+             return _this.usePopUp() ? _this.secureHttpsCallback : amazonPaymentConfig.getValue('oAuthHashRedirectUrl');
