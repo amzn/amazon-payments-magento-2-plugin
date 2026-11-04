@@ -2,7 +2,18 @@
 
 ## Amazon Sign-in account linking update
 
-These patches update Amazon Pay 2.3.1 to 2.3.1.1. Magento 2.2.11 bundles 2.3.1, and earlier 2.2.x installations have 2.3.1 if they were updated with the [earlier instructions](#earlier-updates). `composer show amzn/amazon-pay-module` shows your installed version.
+There is a patch for every Amazon Pay version that Magento 2.2.6 - 2.2.11 bundle, in a folder named after the Amazon Pay version:
+
+| Magento | Bundled Amazon Pay | Folder |
+|---|---|---|
+| 2.2.6 | 2.1.0 | [`patches/2.1.0`](patches/2.1.0) |
+| 2.2.7 | 2.1.2 | [`patches/2.1.2`](patches/2.1.2) |
+| 2.2.8 | 2.1.3 | [`patches/2.1.3`](patches/2.1.3) |
+| 2.2.9 | 2.2.14 | [`patches/2.2.14`](patches/2.2.14) |
+| 2.2.10 | 2.2.18 | [`patches/2.2.18`](patches/2.2.18) |
+| 2.2.11 | 2.3.1 | [`patches/2.3.1`](patches/2.3.1) |
+
+Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. If you updated Amazon Pay with the [earlier instructions](#earlier-updates), you have 2.3.1. `composer show amzn/amazon-pay-module` shows your installed version. On Amazon Pay 2.0.x (Magento 2.2.4 and 2.2.5), use the [2.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
 
 ### 1. Install the patch tools
 
@@ -20,7 +31,7 @@ packagist.org no longer serves Composer 1. If `composer --version` shows 1.x, up
 
 ### 2. Add the patches to `composer.json`
 
-Add the patches to the `extra` section of your Magento `composer.json`:
+Add the patches to the `extra` section of your Magento `composer.json`. **Change the folder name in each URL (`2.3.1` in the example) and the label (`Amazon Pay 2.3.1`) to your installed version.** For example, on Magento 2.2.9 use `2.2.14`:
 
 ```
     "extra": {
@@ -39,7 +50,7 @@ Add the patches to the `extra` section of your Magento `composer.json`:
     }
 ```
 
-Apply all three patches.
+Apply all three patches. A patch from another version's folder doesn't match your files, and Composer stops with `Cannot apply patch`.
 
 ### 3. Apply the patches
 
@@ -52,7 +63,7 @@ composer update --lock
 
 You can also apply the patches with the `patch` utility directly. Composer puts the original files back the next time it reinstalls the package (for example on `composer install` from a clean `vendor`, or a Magento upgrade). Use this only to check a patch, or when you re-apply it after every Composer run.
 
-Download the three patch files from [patches/2.3.1](patches/2.3.1) into the Magento root, then check that each one applies. `--dry-run` changes no files:
+Download the three patch files from the folder of your version (for example [patches/2.3.1](patches/2.3.1)) into the Magento root, then check that each one applies. `--dry-run` changes no files:
 
 ```
 patch -d vendor/amzn/amazon-pay-and-login-with-amazon-core-module -p1 --dry-run < amazon-pay-and-login-with-amazon-core-module.patch
@@ -78,8 +89,8 @@ php bin/magento cache:clean
 
 ### 5. Check the update
 
-- In the Magento admin, go to **Stores > Configuration > Sales > Payment Methods > Amazon Pay**. The module version shows `2.3.1.1`. The same version is sent to Amazon as "Plugin Version" in the order reference's custom information.
-- `setup_module` and `composer show` keep 2.3.1: the patch adds `.1` in code, not in `module.xml` or `composer.json`.
+- In the Magento admin, go to **Stores > Configuration > Sales > Payment Methods > Amazon Pay**. The module version shows your installed version with `.1` added, for example `2.2.14.1` or `2.3.1.1`. The same version is sent to Amazon as "Plugin Version" in the order reference's custom information.
+- `setup_module` and `composer show` keep the installed version: the patch adds `.1` in code, not in `module.xml` or `composer.json`.
 
 ### Installations from GitHub
 
@@ -87,8 +98,18 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [2.1.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/2.1.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, a patch for the latest GitHub version, 2.3.1, raises it to 2.3.1.1: [amazon-pay-and-login-magento-2-module.patch](patches/2.3.1/amazon-pay-and-login-magento-2-module.patch). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
-- **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 2](#2-add-the-patches-to-composerjson).
+If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`:
+
+| Amazon Pay | Folder |
+|---|---|
+| 2.1.3 | [`patches/2.1.3`](patches/2.1.3) |
+| 2.1.4 | [`patches/2.1.4`](patches/2.1.4) |
+| 2.2.16 | [`patches/2.2.16`](patches/2.2.16) |
+| 2.3.1 | [`patches/2.3.1`](patches/2.3.1) |
+
+`composer show amzn/amazon-pay-and-login-magento-2-module` shows your version. In `app/code`, `app/code/Amazon/Core/etc/module.xml` shows it under `setup_version`.
+
+- **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 2](#2-add-the-patches-to-composerjson), with your version in the folder name and the label.
 - **In `app/code`**, with the modules in `app/code/Amazon/Core`, `Login` and `Payment`, from the Magento root:
   ```
   patch -d app/code/Amazon -p2 --dry-run < amazon-pay-and-login-magento-2-module.patch

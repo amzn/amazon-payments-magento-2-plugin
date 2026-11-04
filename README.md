@@ -22,5 +22,5 @@ For more information about Amazon Pay and Magento 2, please visit our [Amazon Pa
 ## Installation and Configuration
 
 Please follow the instructions in the [User Guide](https://amzn.github.io/amazon-payments-magento-2-plugin)
-Amazon Pay 2.3.1, bundled with Magento 2.2.11, needs the Amazon Sign-in account linking update to 2.3.1.1. The patches and instructions to apply them are in [PATCH_INSTRUCTIONS.MD](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.1.x/PATCH_INSTRUCTIONS.MD), which also links the instructions for updating earlier bundled versions to 2.3.1.
+The Amazon Pay versions bundled with Magento 2.2.6 - 2.2.11 (2.1.0 - 2.3.1) need the Amazon Sign-in account linking update, which adds `.1` to the version, for example 2.3.1 to 2.3.1.1. The patches for each version and the instructions to apply them are in [PATCH_INSTRUCTIONS.MD](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.1.x/PATCH_INSTRUCTIONS.MD).
 **Please note that support for Magento Commerce 2.2.x ended on 31/12/2019 and no further developments are planned for this branch.**
