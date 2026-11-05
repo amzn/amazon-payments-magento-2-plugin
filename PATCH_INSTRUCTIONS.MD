@@ -13,7 +13,7 @@ There is a patch for every Amazon Pay version that Magento 2.4.0 - 2.4.3 bundle,
 | 2.4.3 | 4.2.1 | [`patches/4.2.1`](patches/4.2.1) |
 | 2.4.3-p1, 2.4.3-p2, 2.4.3-p3 | 4.2.2 | [`patches/4.2.2`](patches/4.2.2) |
 
-Magento 2.4.4 and later don't bundle this module. Use the folder of the Amazon Pay version you have installed, not the one of your Magento version: if you updated Amazon Pay with the [earlier instructions](#earlier-updates), it differs from the bundled one. `composer show amzn/amazon-pay-module` shows your installed version. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
+Magento 2.4.4 and later don't bundle this module. Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If you applied one of the [earlier updates](#earlier-updates), use [`patches/4.2.0`](patches/4.2.0) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
 
 ### 1. Install the patch tools
 
@@ -127,7 +127,28 @@ Then run the commands from [step 4](#4-deploy-the-change-in-magento).
 
 ## Earlier updates
 
-These instructions update the bundled module to release 4.2.0. They are kept for reference.
+These instructions update the bundled module to release 4.2.0. You don't need them for the account linking update: on a bundled version, use the folder of that version from the [table above](#amazon-sign-in-account-linking-update).
+
+If you already applied one of them, your module files are 4.2.0, but `composer show` still shows the bundled version. Use [`patches/4.2.0`](patches/4.2.0), not the folder of the bundled version: its patches are made for the bundled files and can fail on 4.2.0 files. Keep the earlier patches in `composer.json` and add the 4.2.0 patches after them, under the same package names. composer-patches applies them in that order. The example is for the update from 4.0.4:
+
+```
+        "patches": {
+            "amzn/amazon-pay-and-login-with-amazon-core-module": {
+                "4.0.4->4.2.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.4/amzn/amazon-pay-and-login-with-amazon-core-module/4.0.4-4.2.0.patch",
+                "Amazon Pay 4.2.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.0/amazon-pay-and-login-with-amazon-core-module.patch"
+            },
+            "amzn/login-with-amazon-module": {
+                "4.0.4->4.2.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.4/amzn/login-with-amazon-module/4.0.4-4.2.0.patch",
+                "Amazon Pay 4.2.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.0/login-with-amazon-module.patch"
+            },
+            "amzn/amazon-pay-module": {
+                "4.0.4->4.2.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.4/amzn/amazon-pay-module/4.0.4-4.2.0.patch",
+                "Amazon Pay 4.2.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/4.0.x/patches/4.2.0/amazon-pay-module.patch"
+            }
+        }
+```
+
+Then follow [step 3](#3-apply-the-patches) to [step 5](#5-check-the-update). The module version in the admin shows `4.2.0.1`.
 
 - [Instructions for updating Magento 2.4.0, Amazon Pay 4.0.2 to **Latest Release**](https://gist.github.com/christianzichichi/3819e6e7ca645c9d592c35f9cc0046c6)
 - [Instructions for updating Magento 2.4.1, Amazon Pay 4.0.4 to **Latest Release**](https://gist.github.com/christianzichichi/35153459a02eda77c52312de8a27329f)
