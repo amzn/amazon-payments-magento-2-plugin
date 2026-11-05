@@ -17,7 +17,7 @@ There is a patch for every Amazon Pay version that Magento 2.3.0 - 2.3.7 bundle,
 | 2.3.7 | 3.9.0 | [`patches/3.9.0`](patches/3.9.0) |
 | 2.3.7-p1 - 2.3.7-p4 | 3.9.2 | [`patches/3.9.2`](patches/3.9.2) |
 
-Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If it says the package isn't found, run `composer show amzn/amazon-pay-and-login-magento-2-module` and see [Installations from GitHub](#installations-from-github).
+Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If it says the package isn't found, run `composer show amzn/amazon-pay-and-login-magento-2-module` and see [Installations from GitHub](#installations-from-github). If you applied one of the [earlier updates](#earlier-updates), use [`patches/3.8.0`](patches/3.8.0) instead.
 
 ### 1. Install the patch tools
 
@@ -128,7 +128,28 @@ Then run the commands from [step 4](#4-deploy-the-change-in-magento).
 
 ## Earlier updates
 
-These instructions update the bundled module to release 3.8.0. They are kept for reference.
+These instructions update the bundled module to release 3.8.0. You don't need them for the account linking update: on a bundled version, use the folder of that version from the [table above](#amazon-sign-in-account-linking-update).
+
+If you already applied one of them, your module files are 3.8.0, but `composer show` still shows the bundled version. Use [`patches/3.8.0`](patches/3.8.0), not the folder of the bundled version: its patches are made for the bundled files and can fail on 3.8.0 files. Keep the earlier patches in `composer.json` and add the 3.8.0 patches after them, under the same package names. composer-patches applies them in that order. The example is for the update from 3.2.9:
+
+```
+        "patches": {
+            "amzn/amazon-pay-and-login-with-amazon-core-module": {
+                "3.2.9->3.8.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.3/amzn/amazon-pay-and-login-with-amazon-core-module/3.2.9-3.8.0.patch",
+                "Amazon Pay 3.8.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.8.0/amazon-pay-and-login-with-amazon-core-module.patch"
+            },
+            "amzn/login-with-amazon-module": {
+                "3.2.9->3.8.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.3/amzn/login-with-amazon-module/3.2.9-3.8.0.patch",
+                "Amazon Pay 3.8.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.8.0/login-with-amazon-module.patch"
+            },
+            "amzn/amazon-pay-module": {
+                "3.2.9->3.8.0": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.3/amzn/amazon-pay-module/3.2.9-3.8.0.patch",
+                "Amazon Pay 3.8.0": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/3.0.x/patches/3.8.0/amazon-pay-module.patch"
+            }
+        }
+```
+
+Then follow [step 3](#3-apply-the-patches) to [step 5](#5-check-the-update). The module version in the admin shows `3.8.0.1`.
 
 - [Instructions for updating Magento 2.3.0, Amazon Pay 3.0.0 to 3.8.0](https://gist.github.com/zichicc/934438b59a0894b68fdb79f56a98dd00)
 - [Instructions for updating Magento 2.3.1, Amazon Pay 3.1.4 to 3.8.0](https://gist.github.com/zichicc/1187fd850c8f865c90bfd8c79496be3a)
