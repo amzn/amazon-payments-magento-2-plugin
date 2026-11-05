@@ -13,7 +13,7 @@ There is a patch for every Amazon Pay version that Magento 2.2.6 - 2.2.11 bundle
 | 2.2.10 | 2.2.18 | [`patches/2.2.18`](patches/2.2.18) |
 | 2.2.11 | 2.3.1 | [`patches/2.3.1`](patches/2.3.1) |
 
-Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. If you updated Amazon Pay with the [earlier instructions](#earlier-updates), you have 2.3.1. `composer show amzn/amazon-pay-module` shows your installed version. On Amazon Pay 2.0.x (Magento 2.2.4 and 2.2.5), use the [2.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
+Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If you applied one of the [earlier updates](#earlier-updates), use [`patches/2.3.1`](patches/2.3.1) instead. On Amazon Pay 2.0.x (Magento 2.2.4 and 2.2.5), use the [2.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
 
 ### 1. Install the patch tools
 
@@ -121,7 +121,28 @@ Then run the commands from [step 4](#4-deploy-the-change-in-magento).
 
 ## Earlier updates
 
-These instructions update the bundled module to release 2.3.1. They are kept for reference.
+These instructions update the bundled module to release 2.3.1. You don't need them for the account linking update: on a bundled version, use the folder of that version from the [table above](#amazon-sign-in-account-linking-update).
+
+If you already applied one of them, your module files are 2.3.1, but `composer show` still shows the bundled version. Use [`patches/2.3.1`](patches/2.3.1), not the folder of the bundled version: its patches are made for the bundled files and can fail on 2.3.1 files. Keep the earlier patches in `composer.json` and add the 2.3.1 patches after them, under the same package names. composer-patches applies them in that order. The example is for the update from 2.2.18:
+
+```
+        "patches": {
+            "amzn/amazon-pay-and-login-with-amazon-core-module": {
+                "2.2.18->2.3.1": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.2/amzn/amazon-pay-and-login-with-amazon-core-module/2.2.18-2.3.1.patch",
+                "Amazon Pay 2.3.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/2.1.x/patches/2.3.1/amazon-pay-and-login-with-amazon-core-module.patch"
+            },
+            "amzn/login-with-amazon-module": {
+                "2.2.18->2.3.1": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.2/amzn/login-with-amazon-module/2.2.18-2.3.1.patch",
+                "Amazon Pay 2.3.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/2.1.x/patches/2.3.1/login-with-amazon-module.patch"
+            },
+            "amzn/amazon-pay-module": {
+                "2.2.18->2.3.1": "https://raw.githubusercontent.com/bear-mmartin/patchmatrix/master/patches/Magento2.2/amzn/amazon-pay-module/2.2.18-2.3.1.patch",
+                "Amazon Pay 2.3.1": "https://raw.githubusercontent.com/amzn/amazon-payments-magento-2-plugin/2.1.x/patches/2.3.1/amazon-pay-module.patch"
+            }
+        }
+```
+
+Then follow [step 3](#3-apply-the-patches) to [step 5](#5-check-the-update). The module version in the admin shows `2.3.1.1`.
 
 - [Instructions for updating Magento 2.2.6, Amazon Pay 2.1.0 to 2.3.1](https://gist.github.com/christianzichichi/b8ea7dc1699a0790e7510d34a24d6315)
 - [Instructions for updating Magento 2.2.7, Amazon Pay 2.1.2 to 2.3.1](https://gist.github.com/christianzichichi/d39e5ff1cd7ced62b7149c83c59007ea)
