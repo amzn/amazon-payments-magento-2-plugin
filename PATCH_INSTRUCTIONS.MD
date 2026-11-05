@@ -2,6 +2,22 @@
 
 ## Amazon Sign-in account linking update
 
+There is a patch for every Amazon Pay version that Magento 2.3.0 - 2.3.7 bundle, in a folder named after the Amazon Pay version:
+
+| Magento | Bundled Amazon Pay | Folder |
+|---|---|---|
+| 2.3.0 | 3.0.0 | [`patches/3.0.0`](patches/3.0.0) |
+| 2.3.1 | 3.1.4 | [`patches/3.1.4`](patches/3.1.4) |
+| 2.3.2, 2.3.2-p2 | 3.2.9 | [`patches/3.2.9`](patches/3.2.9) |
+| 2.3.3, 2.3.3-p1 | 3.2.13 | [`patches/3.2.13`](patches/3.2.13) |
+| 2.3.4, 2.3.4-p1, 2.3.4-p2 | 3.3.1 | [`patches/3.3.1`](patches/3.3.1) |
+| 2.3.5, 2.3.5-p1 | 3.4.1 | [`patches/3.4.1`](patches/3.4.1) |
+| 2.3.5-p2 | 3.4.1-p2 | [`patches/3.4.1-p2`](patches/3.4.1-p2) |
+| 2.3.6, 2.3.6-p1 | 3.4.1-p3 | [`patches/3.4.1-p3`](patches/3.4.1-p3) |
+| 2.3.7 | 3.9.0 | [`patches/3.9.0`](patches/3.9.0) |
+| 2.3.7-p1 - 2.3.7-p4 | 3.9.2 | [`patches/3.9.2`](patches/3.9.2) |
+
+Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If it says the package isn't found, run `composer show amzn/amazon-pay-and-login-magento-2-module` and see [Installations from GitHub](#installations-from-github).
 
 ### 1. Install the patch tools
 
@@ -17,7 +33,7 @@ composer require cweagans/composer-patches
 
 ### 2. Add the patches to `composer.json`
 
-Add the patches for your bundled version to the `extra` section of your Magento `composer.json`. The example below is for Magento 2.3.7-p4.
+Add the patches for your bundled version to the `extra` section of your Magento `composer.json`. The example below is for Magento 2.3.7-p4. **Change the folder name in each URL (`3.9.2` in the example) and the label (`Amazon Pay 3.9.2`) to your installed version.** For example, on Magento 2.3.4 use `3.3.1`.
 
 ```
     "extra": {
@@ -36,7 +52,7 @@ Add the patches for your bundled version to the `extra` section of your Magento 
     }
 ```
 
-Apply all three patches.
+Apply all three patches, all from the folder of your version. Each patch is made for the files of its version: a patch from another folder can fail with `Cannot apply patch`.
 
 ### 3. Apply the patches
 
@@ -84,8 +100,23 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [3.0.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/3.0.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, a patch for the latest GitHub version, 3.9.2, raises it to 3.9.2.1: [3.9.2](patches/3.9.2). Unlike the bundled patches, it is one file for the whole repository, with paths starting at `src/`.
-- **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 3](#3-add-the-patches-to-composerjson).
+If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`. Every 3.x release has one, in the folder named after it:
+
+| Amazon Pay | Folders |
+|---|---|
+| 3.0.x | [`3.0.0`](patches/3.0.0) |
+| 3.1.x | [`3.1.4`](patches/3.1.4), [`3.1.5`](patches/3.1.5), [`3.1.6`](patches/3.1.6), [`3.1.7`](patches/3.1.7) |
+| 3.2.x | [`3.2.0`](patches/3.2.0), [`3.2.1`](patches/3.2.1), [`3.2.2`](patches/3.2.2), [`3.2.4`](patches/3.2.4), [`3.2.6`](patches/3.2.6), [`3.2.7`](patches/3.2.7), [`3.2.8`](patches/3.2.8), [`3.2.9`](patches/3.2.9), [`3.2.10`](patches/3.2.10), [`3.2.11`](patches/3.2.11), [`3.2.12`](patches/3.2.12), [`3.2.13`](patches/3.2.13) |
+| 3.3.x | [`3.3.1`](patches/3.3.1), [`3.3.2`](patches/3.3.2), [`3.3.3`](patches/3.3.3) |
+| 3.4.x | [`3.4.0`](patches/3.4.0), [`3.4.1`](patches/3.4.1), [`3.4.1-p2`](patches/3.4.1-p2), [`3.4.1-p3`](patches/3.4.1-p3), [`3.4.2`](patches/3.4.2), [`3.4.3`](patches/3.4.3) |
+| 3.5.x | [`3.5.0`](patches/3.5.0), [`3.5.1`](patches/3.5.1), [`3.5.2`](patches/3.5.2), [`3.5.3`](patches/3.5.3) |
+| 3.6.x | [`3.6.0`](patches/3.6.0), [`3.6.1`](patches/3.6.1), [`3.6.2`](patches/3.6.2) |
+| 3.7.x | [`3.7.0`](patches/3.7.0), [`3.7.1`](patches/3.7.1), [`3.7.2`](patches/3.7.2), [`3.7.3`](patches/3.7.3), [`3.7.4`](patches/3.7.4) |
+| 3.8.x, 3.9.x | [`3.8.0`](patches/3.8.0), [`3.9.0`](patches/3.9.0), [`3.9.2`](patches/3.9.2) |
+
+`composer show amzn/amazon-pay-and-login-magento-2-module` shows your version. In `app/code`, `app/code/Amazon/Core/etc/module.xml` shows it under `setup_version`.
+
+- **With Composer**: add it under your package name (the one `composer show` lists, for example `amzn/amazon-pay-and-login-magento-2-module`), as in [step 2](#2-add-the-patches-to-composerjson), with your version in the folder name and the label.
 - **In `app/code`**, with the modules in `app/code/Amazon/Core`, `Login` and `Payment`, from the Magento root:
   ```
   patch -d app/code/Amazon -p2 --dry-run < amazon-pay-and-login-magento-2-module.patch
@@ -93,11 +124,11 @@ If you can't update, a patch for the latest GitHub version, 3.9.2, raises it to 
   ```
   The first command only checks the patch. Run the second when the check shows no `FAILED` lines. Here the paths start at `src/`, so this layout uses `-p2`.
 
-Then run the commands from [step 5](#5-deploy-the-change-in-magento).
+Then run the commands from [step 4](#4-deploy-the-change-in-magento).
 
 ## Earlier updates
 
-These instructions update the bundled module to release 3.8.0. They are kept for reference: apply the [Amazon Sign-in account linking update](#amazon-sign-in-account-linking-update) on top of them.
+These instructions update the bundled module to release 3.8.0. They are kept for reference.
 
 - [Instructions for updating Magento 2.3.0, Amazon Pay 3.0.0 to 3.8.0](https://gist.github.com/zichicc/934438b59a0894b68fdb79f56a98dd00)
 - [Instructions for updating Magento 2.3.1, Amazon Pay 3.1.4 to 3.8.0](https://gist.github.com/zichicc/1187fd850c8f865c90bfd8c79496be3a)
