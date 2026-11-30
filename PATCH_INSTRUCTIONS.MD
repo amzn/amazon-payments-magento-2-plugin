@@ -2,14 +2,36 @@
 
 ## Amazon Sign-in account linking update
 
-There is a patch for every Amazon Pay 1.x release, in a folder named after the release:
+There is a patch for every Amazon Pay 1.x version published on Magento Marketplace (`repo.magento.com`), Packagist or GitHub, in a folder named after the Amazon Pay version:
 
-| Magento | Amazon Pay | Folder |
-|---|---|---|
-| 2.1.x | 1.0.1 – 1.0.10 | [`patches/1.0.1`](patches/1.0.1) … [`patches/1.0.10`](patches/1.0.10) |
-| 2.1.x | 1.1.0 – 1.1.5 | [`patches/1.1.0`](patches/1.1.0) … [`patches/1.1.5`](patches/1.1.5) |
-| 2.1.x, 2.2.0 – 2.2.3 | 1.2.0 – 1.2.8 | [`patches/1.2.0`](patches/1.2.0) … [`patches/1.2.8`](patches/1.2.8) |
-| 2.1.x, 2.2.0 – 2.2.3 | 1.3.0 | [`patches/1.3.0`](patches/1.3.0) |
+| Amazon Pay | Published on | Came with | Folder |
+|---|---|---|---|
+| 1.0.1 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.1`](patches/1.0.1) |
+| 1.0.2 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.2`](patches/1.0.2) |
+| 1.0.3 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.3`](patches/1.0.3) |
+| 1.0.4 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.4`](patches/1.0.4) |
+| 1.0.5 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.5`](patches/1.0.5) |
+| 1.0.6 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.6`](patches/1.0.6) |
+| 1.0.7 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.7`](patches/1.0.7) |
+| 1.0.8 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.8`](patches/1.0.8) |
+| 1.0.9 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.9`](patches/1.0.9) |
+| 1.0.10 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.0.10`](patches/1.0.10) |
+| 1.1.0 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.0`](patches/1.1.0) |
+| 1.1.1 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.1`](patches/1.1.1) |
+| 1.1.2 | Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.2`](patches/1.1.2) |
+| 1.1.3 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.3`](patches/1.1.3) |
+| 1.1.4 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.4`](patches/1.1.4) |
+| 1.1.5 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x | [`patches/1.1.5`](patches/1.1.5) |
+| 1.2.0 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.0`](patches/1.2.0) |
+| 1.2.1 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.1`](patches/1.2.1) |
+| 1.2.2 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.2`](patches/1.2.2) |
+| 1.2.3 | Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.3`](patches/1.2.3) |
+| 1.2.4 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.4`](patches/1.2.4) |
+| 1.2.5 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.5`](patches/1.2.5) |
+| 1.2.6 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.6`](patches/1.2.6) |
+| 1.2.7 | Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.7`](patches/1.2.7) |
+| 1.2.8 | Magento Marketplace, Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.2.8`](patches/1.2.8) |
+| 1.3.0 | Packagist and GitHub | installed separately, for Magento 2.1.x and 2.2.0 - 2.2.3 | [`patches/1.3.0`](patches/1.3.0) |
 
 Magento 2.1.0 - 2.2.3 don't bundle Amazon Pay, so use the folder of the Amazon Pay version you installed, not of your Magento version. On Amazon Pay 2.0.x (bundled with Magento 2.2.4 and 2.2.5), use the [2.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD) instead, and on 2.1.0 or later the [2.1.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.1.x/PATCH_INSTRUCTIONS.MD).
 
@@ -17,7 +39,7 @@ Magento 2.1.0 - 2.2.3 don't bundle Amazon Pay, so use the folder of the Amazon P
 
 Amazon Pay 1.x was published in two ways, and each needs different patch files:
 
-- **From Magento Marketplace (repo.magento.com):** three packages, `amzn/amazon-pay-and-login-with-amazon-core-module`, `amzn/login-with-amazon-module` and `amzn/amazon-pay-module`, in `vendor/amzn/`. Use the three patches named after them: `amazon-pay-and-login-with-amazon-core-module.patch`, `login-with-amazon-module.patch` and `amazon-pay-module.patch`. Their paths start at the package folder. Marketplace has these packages for 1.1.0, 1.1.1, 1.1.3, 1.1.4, 1.1.5, 1.2.0, 1.2.1, 1.2.2, 1.2.4, 1.2.5, 1.2.6 and 1.2.8. 1.1.0 has no core patch: nothing in its core module changes.
+- **From Magento Marketplace (repo.magento.com):** three packages, `amzn/amazon-pay-and-login-with-amazon-core-module`, `amzn/login-with-amazon-module` and `amzn/amazon-pay-module`, in `vendor/amzn/`. Use the three patches named after them: `amazon-pay-and-login-with-amazon-core-module.patch`, `login-with-amazon-module.patch` and `amazon-pay-module.patch`. Their paths start at the package folder. The table shows which versions Marketplace has. 1.1.0 has no core patch: nothing in its core module changes.
 - **From Packagist or GitHub:** one package, `amzn/amazon-pay-and-login-magento-2-module`, with all three modules (`Amazon_Core`, `Amazon_Login` and `Amazon_Payment`) in its `src/` folder. Use `amazon-pay-and-login-magento-2-module.patch`. Its paths start at `src/`. Every folder has this patch.
 
 To see which one you have, run:
