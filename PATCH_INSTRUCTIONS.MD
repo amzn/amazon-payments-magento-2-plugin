@@ -2,16 +2,24 @@
 
 ## Amazon Sign-in account linking update
 
-There is a patch for every Amazon Pay version that Magento 2.4.0 - 2.4.3 bundle, in a folder named after the Amazon Pay version:
+There is a patch for every Amazon Pay 4.x release (pre-releases excluded) published on Magento Marketplace (`repo.magento.com`), Packagist or GitHub, in a folder named after the Amazon Pay version:
 
-| Magento | Bundled Amazon Pay | Folder |
-|---|---|---|
-| 2.4.0, 2.4.0-p1 | 4.0.2 | [`patches/4.0.2`](patches/4.0.2) |
-| 2.4.1, 2.4.1-p1 | 4.0.4 | [`patches/4.0.4`](patches/4.0.4) |
-| 2.4.2, 2.4.2-p1 | 4.2.0 | [`patches/4.2.0`](patches/4.2.0) |
-| 2.4.2-p2 | 4.2.0-p1 | [`patches/4.2.0-p1`](patches/4.2.0-p1) |
-| 2.4.3 | 4.2.1 | [`patches/4.2.1`](patches/4.2.1) |
-| 2.4.3-p1, 2.4.3-p2, 2.4.3-p3 | 4.2.2 | [`patches/4.2.2`](patches/4.2.2) |
+| Amazon Pay | Published on | Came with | Folder |
+|---|---|---|---|
+| 4.0.0 | Packagist and GitHub | installed separately | [`patches/4.0.0`](patches/4.0.0) |
+| 4.0.1 | Packagist and GitHub | installed separately | [`patches/4.0.1`](patches/4.0.1) |
+| 4.0.2 | Magento Marketplace, Packagist and GitHub | Magento 2.4.0, 2.4.0-p1 | [`patches/4.0.2`](patches/4.0.2) |
+| 4.0.3 | Packagist and GitHub | installed separately | [`patches/4.0.3`](patches/4.0.3) |
+| 4.0.4 | Magento Marketplace, Packagist and GitHub | Magento 2.4.1, 2.4.1-p1 | [`patches/4.0.4`](patches/4.0.4) |
+| 4.1.0 | Packagist and GitHub | installed separately | [`patches/4.1.0`](patches/4.1.0) |
+| 4.1.1 | Packagist and GitHub | installed separately | [`patches/4.1.1`](patches/4.1.1) |
+| 4.1.2 | Packagist and GitHub | installed separately | [`patches/4.1.2`](patches/4.1.2) |
+| 4.1.3 | Packagist and GitHub | installed separately | [`patches/4.1.3`](patches/4.1.3) |
+| 4.1.4 | Packagist and GitHub | installed separately | [`patches/4.1.4`](patches/4.1.4) |
+| 4.2.0 | Magento Marketplace, Packagist and GitHub | Magento 2.4.2, 2.4.2-p1, or an [earlier update](#earlier-updates) | [`patches/4.2.0`](patches/4.2.0) |
+| 4.2.0-p1 | Magento Marketplace | Magento 2.4.2-p2 | [`patches/4.2.0-p1`](patches/4.2.0-p1) |
+| 4.2.1 | Magento Marketplace and the 4.0.x branch on GitHub | Magento 2.4.3 | [`patches/4.2.1`](patches/4.2.1) |
+| 4.2.2 | Magento Marketplace | Magento 2.4.3-p1, 2.4.3-p2, 2.4.3-p3 | [`patches/4.2.2`](patches/4.2.2) |
 
 Magento 2.4.4 and later don't bundle this module. Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If you applied one of the [earlier updates](#earlier-updates), use [`patches/4.2.0`](patches/4.2.0) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
 
@@ -96,22 +104,7 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [4.0.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/4.0.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`:
-
-| Amazon Pay | Folder |
-|---|---|
-| 4.0.0 | [`patches/4.0.0`](patches/4.0.0) |
-| 4.0.1 | [`patches/4.0.1`](patches/4.0.1) |
-| 4.0.2 | [`patches/4.0.2`](patches/4.0.2) |
-| 4.0.3 | [`patches/4.0.3`](patches/4.0.3) |
-| 4.0.4 | [`patches/4.0.4`](patches/4.0.4) |
-| 4.1.0 | [`patches/4.1.0`](patches/4.1.0) |
-| 4.1.1 | [`patches/4.1.1`](patches/4.1.1) |
-| 4.1.2 | [`patches/4.1.2`](patches/4.1.2) |
-| 4.1.3 | [`patches/4.1.3`](patches/4.1.3) |
-| 4.1.4 | [`patches/4.1.4`](patches/4.1.4) |
-| 4.2.0 | [`patches/4.2.0`](patches/4.2.0) |
-| 4.2.1 | [`patches/4.2.1`](patches/4.2.1) |
+If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`. Take it from the folder of your version in the [table above](#amazon-sign-in-account-linking-update): every version published on Packagist or GitHub has it.
 
 `composer show amzn/amazon-pay-and-login-magento-2-module` shows your version. In `app/code`, `app/code/Amazon/Core/etc/module.xml` shows it under `setup_version`.
 
