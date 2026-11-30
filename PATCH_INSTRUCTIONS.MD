@@ -2,20 +2,51 @@
 
 ## Amazon Sign-in account linking update
 
-There is a patch for every Amazon Pay version that Magento 2.3.0 - 2.3.7 bundle, in a folder named after the Amazon Pay version:
+There is a patch for every Amazon Pay 3.x release (pre-releases excluded) published on Magento Marketplace (`repo.magento.com`), Packagist or GitHub, in a folder named after the Amazon Pay version:
 
-| Magento | Bundled Amazon Pay | Folder |
-|---|---|---|
-| 2.3.0 | 3.0.0 | [`patches/3.0.0`](patches/3.0.0) |
-| 2.3.1 | 3.1.4 | [`patches/3.1.4`](patches/3.1.4) |
-| 2.3.2, 2.3.2-p2 | 3.2.9 | [`patches/3.2.9`](patches/3.2.9) |
-| 2.3.3, 2.3.3-p1 | 3.2.13 | [`patches/3.2.13`](patches/3.2.13) |
-| 2.3.4, 2.3.4-p1, 2.3.4-p2 | 3.3.1 | [`patches/3.3.1`](patches/3.3.1) |
-| 2.3.5, 2.3.5-p1 | 3.4.1 | [`patches/3.4.1`](patches/3.4.1) |
-| 2.3.5-p2 | 3.4.1-p2 | [`patches/3.4.1-p2`](patches/3.4.1-p2) |
-| 2.3.6, 2.3.6-p1 | 3.4.1-p3 | [`patches/3.4.1-p3`](patches/3.4.1-p3) |
-| 2.3.7 | 3.9.0 | [`patches/3.9.0`](patches/3.9.0) |
-| 2.3.7-p1 - 2.3.7-p4 | 3.9.2 | [`patches/3.9.2`](patches/3.9.2) |
+| Amazon Pay | Published on | Came with | Folder |
+|---|---|---|---|
+| 3.0.0 | Magento Marketplace, Packagist and GitHub | Magento 2.3.0 | [`patches/3.0.0`](patches/3.0.0) |
+| 3.1.4 | Magento Marketplace, Packagist and GitHub | Magento 2.3.1 | [`patches/3.1.4`](patches/3.1.4) |
+| 3.1.5 | Packagist and GitHub | installed separately | [`patches/3.1.5`](patches/3.1.5) |
+| 3.1.6 | Packagist and GitHub | installed separately | [`patches/3.1.6`](patches/3.1.6) |
+| 3.1.7 | Packagist and GitHub | installed separately | [`patches/3.1.7`](patches/3.1.7) |
+| 3.2.0 | Packagist and GitHub | installed separately | [`patches/3.2.0`](patches/3.2.0) |
+| 3.2.1 | Packagist and GitHub | installed separately | [`patches/3.2.1`](patches/3.2.1) |
+| 3.2.2 | Packagist and GitHub | installed separately | [`patches/3.2.2`](patches/3.2.2) |
+| 3.2.4 | Packagist and GitHub | installed separately | [`patches/3.2.4`](patches/3.2.4) |
+| 3.2.6 | Packagist and GitHub | installed separately | [`patches/3.2.6`](patches/3.2.6) |
+| 3.2.7 | Packagist and GitHub | installed separately | [`patches/3.2.7`](patches/3.2.7) |
+| 3.2.8 | Packagist and GitHub | installed separately | [`patches/3.2.8`](patches/3.2.8) |
+| 3.2.9 | Magento Marketplace, Packagist and GitHub | Magento 2.3.2, 2.3.2-p2 | [`patches/3.2.9`](patches/3.2.9) |
+| 3.2.10 | Packagist and GitHub | installed separately | [`patches/3.2.10`](patches/3.2.10) |
+| 3.2.11 | Packagist and GitHub | installed separately | [`patches/3.2.11`](patches/3.2.11) |
+| 3.2.12 | Packagist and GitHub | installed separately | [`patches/3.2.12`](patches/3.2.12) |
+| 3.2.13 | Magento Marketplace, Packagist and GitHub | Magento 2.3.3, 2.3.3-p1 | [`patches/3.2.13`](patches/3.2.13) |
+| 3.3.1 | Magento Marketplace, Packagist and GitHub | Magento 2.3.4, 2.3.4-p1, 2.3.4-p2 | [`patches/3.3.1`](patches/3.3.1) |
+| 3.3.2 | Packagist and GitHub | installed separately | [`patches/3.3.2`](patches/3.3.2) |
+| 3.3.3 | Packagist and GitHub | installed separately | [`patches/3.3.3`](patches/3.3.3) |
+| 3.4.0 | Packagist and GitHub | installed separately | [`patches/3.4.0`](patches/3.4.0) |
+| 3.4.1 | Magento Marketplace, Packagist and GitHub | Magento 2.3.5, 2.3.5-p1 | [`patches/3.4.1`](patches/3.4.1) |
+| 3.4.1-p2 | Magento Marketplace, Packagist and GitHub | Magento 2.3.5-p2 | [`patches/3.4.1-p2`](patches/3.4.1-p2) |
+| 3.4.1-p3 | Magento Marketplace, Packagist and GitHub | Magento 2.3.6, 2.3.6-p1 | [`patches/3.4.1-p3`](patches/3.4.1-p3) |
+| 3.4.2 | Packagist and GitHub | installed separately | [`patches/3.4.2`](patches/3.4.2) |
+| 3.4.3 | Packagist and GitHub | installed separately | [`patches/3.4.3`](patches/3.4.3) |
+| 3.5.0 | Packagist and GitHub | installed separately | [`patches/3.5.0`](patches/3.5.0) |
+| 3.5.1 | Packagist and GitHub | installed separately | [`patches/3.5.1`](patches/3.5.1) |
+| 3.5.2 | Packagist and GitHub | installed separately | [`patches/3.5.2`](patches/3.5.2) |
+| 3.5.3 | Packagist and GitHub | installed separately | [`patches/3.5.3`](patches/3.5.3) |
+| 3.6.0 | Packagist and GitHub | installed separately | [`patches/3.6.0`](patches/3.6.0) |
+| 3.6.1 | Packagist and GitHub | installed separately | [`patches/3.6.1`](patches/3.6.1) |
+| 3.6.2 | Packagist and GitHub | installed separately | [`patches/3.6.2`](patches/3.6.2) |
+| 3.7.0 | Packagist and GitHub | installed separately | [`patches/3.7.0`](patches/3.7.0) |
+| 3.7.1 | Packagist and GitHub | installed separately | [`patches/3.7.1`](patches/3.7.1) |
+| 3.7.2 | Packagist and GitHub | installed separately | [`patches/3.7.2`](patches/3.7.2) |
+| 3.7.3 | Packagist and GitHub | installed separately | [`patches/3.7.3`](patches/3.7.3) |
+| 3.7.4 | Packagist and GitHub | installed separately | [`patches/3.7.4`](patches/3.7.4) |
+| 3.8.0 | Packagist and GitHub | installed separately, or an [earlier update](#earlier-updates) | [`patches/3.8.0`](patches/3.8.0) |
+| 3.9.0 | Magento Marketplace, Packagist and GitHub | Magento 2.3.7 | [`patches/3.9.0`](patches/3.9.0) |
+| 3.9.2 | Magento Marketplace and the 3.0.x branch on GitHub | Magento 2.3.7-p1 - 2.3.7-p4 | [`patches/3.9.2`](patches/3.9.2) |
 
 Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If it says the package isn't found, run `composer show amzn/amazon-pay-and-login-magento-2-module` and see [Installations from GitHub](#installations-from-github). If you applied one of the [earlier updates](#earlier-updates), use [`patches/3.8.0`](patches/3.8.0) instead.
 
@@ -100,19 +131,7 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [3.0.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/3.0.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`. Every 3.x release has one, in the folder named after it:
-
-| Amazon Pay | Folders |
-|---|---|
-| 3.0.x | [`3.0.0`](patches/3.0.0) |
-| 3.1.x | [`3.1.4`](patches/3.1.4), [`3.1.5`](patches/3.1.5), [`3.1.6`](patches/3.1.6), [`3.1.7`](patches/3.1.7) |
-| 3.2.x | [`3.2.0`](patches/3.2.0), [`3.2.1`](patches/3.2.1), [`3.2.2`](patches/3.2.2), [`3.2.4`](patches/3.2.4), [`3.2.6`](patches/3.2.6), [`3.2.7`](patches/3.2.7), [`3.2.8`](patches/3.2.8), [`3.2.9`](patches/3.2.9), [`3.2.10`](patches/3.2.10), [`3.2.11`](patches/3.2.11), [`3.2.12`](patches/3.2.12), [`3.2.13`](patches/3.2.13) |
-| 3.3.x | [`3.3.1`](patches/3.3.1), [`3.3.2`](patches/3.3.2), [`3.3.3`](patches/3.3.3) |
-| 3.4.x | [`3.4.0`](patches/3.4.0), [`3.4.1`](patches/3.4.1), [`3.4.1-p2`](patches/3.4.1-p2), [`3.4.1-p3`](patches/3.4.1-p3), [`3.4.2`](patches/3.4.2), [`3.4.3`](patches/3.4.3) |
-| 3.5.x | [`3.5.0`](patches/3.5.0), [`3.5.1`](patches/3.5.1), [`3.5.2`](patches/3.5.2), [`3.5.3`](patches/3.5.3) |
-| 3.6.x | [`3.6.0`](patches/3.6.0), [`3.6.1`](patches/3.6.1), [`3.6.2`](patches/3.6.2) |
-| 3.7.x | [`3.7.0`](patches/3.7.0), [`3.7.1`](patches/3.7.1), [`3.7.2`](patches/3.7.2), [`3.7.3`](patches/3.7.3), [`3.7.4`](patches/3.7.4) |
-| 3.8.x, 3.9.x | [`3.8.0`](patches/3.8.0), [`3.9.0`](patches/3.9.0), [`3.9.2`](patches/3.9.2) |
+If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`. Take it from the folder of your version in the [table above](#amazon-sign-in-account-linking-update): every version published on Packagist or GitHub has it. A copy of the 3.0.x branch that shows 3.9.1 has no folder of its own: use [`patches/3.9.2`](patches/3.9.2). The admin then shows `3.9.1.1`.
 
 `composer show amzn/amazon-pay-and-login-magento-2-module` shows your version. In `app/code`, `app/code/Amazon/Core/etc/module.xml` shows it under `setup_version`.
 
