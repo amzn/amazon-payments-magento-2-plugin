@@ -150,5 +150,5 @@ If you already applied one of them, your module files are 4.2.0, but `composer s
 
 Then follow [step 3](#3-apply-the-patches) to [step 5](#5-check-the-update). The module version in the admin shows `4.2.0.1`.
 
-- [Instructions for updating Magento 2.4.0, Amazon Pay 4.0.2 to **Latest Release**](https://gist.github.com/christianzichichi/3819e6e7ca645c9d592c35f9cc0046c6)
-- [Instructions for updating Magento 2.4.1, Amazon Pay 4.0.4 to **Latest Release**](https://gist.github.com/christianzichichi/35153459a02eda77c52312de8a27329f)
+- [Instructions for updating Magento 2.4.0, Amazon Pay 4.0.2 to **Latest Release**](https://gist.github.com/zichicc/3819e6e7ca645c9d592c35f9cc0046c6)
+- [Instructions for updating Magento 2.4.1, Amazon Pay 4.0.4 to **Latest Release**](https://gist.github.com/zichicc/35153459a02eda77c52312de8a27329f)
