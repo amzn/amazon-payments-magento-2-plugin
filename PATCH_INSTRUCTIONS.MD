@@ -2,16 +2,18 @@
 
 ## Amazon Sign-in account linking update
 
-There is a patch for every Amazon Pay version that Magento 2.2.6 - 2.2.11 bundle, in a folder named after the Amazon Pay version:
+There is a patch for every Amazon Pay version that Magento 2.2.6 - 2.2.11 bundle, and for every 2.1.x - 2.3.x version published on Packagist or GitHub, in a folder named after the Amazon Pay version:
 
-| Magento | Bundled Amazon Pay | Folder |
-|---|---|---|
-| 2.2.6 | 2.1.0 | [`patches/2.1.0`](patches/2.1.0) |
-| 2.2.7 | 2.1.2 | [`patches/2.1.2`](patches/2.1.2) |
-| 2.2.8 | 2.1.3 | [`patches/2.1.3`](patches/2.1.3) |
-| 2.2.9 | 2.2.14 | [`patches/2.2.14`](patches/2.2.14) |
-| 2.2.10 | 2.2.18 | [`patches/2.2.18`](patches/2.2.18) |
-| 2.2.11 | 2.3.1 | [`patches/2.3.1`](patches/2.3.1) |
+| Amazon Pay | Published on | Came with | Folder |
+|---|---|---|---|
+| 2.1.0 | Magento Marketplace | Magento 2.2.6 | [`patches/2.1.0`](patches/2.1.0) |
+| 2.1.2 | Magento Marketplace | Magento 2.2.7 | [`patches/2.1.2`](patches/2.1.2) |
+| 2.1.3 | Magento Marketplace, Packagist and GitHub | Magento 2.2.8 | [`patches/2.1.3`](patches/2.1.3) |
+| 2.1.4 | Packagist and GitHub | installed separately | [`patches/2.1.4`](patches/2.1.4) |
+| 2.2.14 | Magento Marketplace | Magento 2.2.9 | [`patches/2.2.14`](patches/2.2.14) |
+| 2.2.16 | Packagist and GitHub | installed separately | [`patches/2.2.16`](patches/2.2.16) |
+| 2.2.18 | Magento Marketplace | Magento 2.2.10 | [`patches/2.2.18`](patches/2.2.18) |
+| 2.3.1 | Magento Marketplace, Packagist and GitHub | Magento 2.2.11 and Adobe Commerce 2.2.12, a new installation of Magento 2.2.4 - 2.2.5, or an [earlier update](#earlier-updates) | [`patches/2.3.1`](patches/2.3.1) |
 
 Use the folder of the Amazon Pay version you have installed, not the one of your Magento version. `composer show amzn/amazon-pay-module` shows your installed version. If you applied one of the [earlier updates](#earlier-updates), use [`patches/2.3.1`](patches/2.3.1) instead. On Amazon Pay 2.0.x (Magento 2.2.4 and 2.2.5), use the [2.x branch instructions](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD) instead. If you installed Amazon Pay from GitHub or Packagist, see [Installations from GitHub](#installations-from-github).
 
@@ -98,14 +100,7 @@ php bin/magento cache:clean
 - **Installed in `app/code`** from a ZIP: download the [2.1.x](https://github.com/amzn/amazon-payments-magento-2-plugin/archive/refs/heads/2.1.x.zip) branch again and replace the module files.
 - **Installed with Composer outside the Magento bundle**: `composer update amzn/amazon-pay-and-login-magento-2-module`.
 
-If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`:
-
-| Amazon Pay | Folder |
-|---|---|
-| 2.1.3 | [`patches/2.1.3`](patches/2.1.3) |
-| 2.1.4 | [`patches/2.1.4`](patches/2.1.4) |
-| 2.2.16 | [`patches/2.2.16`](patches/2.2.16) |
-| 2.3.1 | [`patches/2.3.1`](patches/2.3.1) |
+If you can't update, use the patch for your GitHub version. Unlike the bundled patches, it is one file for the whole repository, `amazon-pay-and-login-magento-2-module.patch`, with paths starting at `src/`. Take it from the folder of your version in the [table above](#amazon-sign-in-account-linking-update): every version published on Packagist or GitHub has it.
 
 `composer show amzn/amazon-pay-and-login-magento-2-module` shows your version. In `app/code`, `app/code/Amazon/Core/etc/module.xml` shows it under `setup_version`.
 
