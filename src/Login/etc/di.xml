@@ -7,10 +7,11 @@
     <preference for="Amazon\Login\Api\Data\CustomerLinkSearchResultsInterface" type="Magento\Framework\Api\SearchResults" />
     <type name="Amazon\Login\Model\Customer\MatcherInterface">
         <arguments>
+            <!-- An existing link or the Amazon email decides the account; the session is only a fallback -->
             <argument name="matchers" xsi:type="array">
-                <item name="sessionmatcher" xsi:type="object">Amazon\Login\Model\Customer\SessionMatcher</item>
                 <item name="idmatcher" xsi:type="object">Amazon\Login\Model\Customer\IdMatcher</item>
                 <item name="emailmatcher" xsi:type="object">Amazon\Login\Model\Customer\EmailMatcher</item>
+                <item name="sessionmatcher" xsi:type="object">Amazon\Login\Model\Customer\SessionMatcher</item>
             </argument>
         </arguments>
     </type>
