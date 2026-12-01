@@ -30,6 +30,11 @@
                   method="post"
                   id="form-validate"
                   data-mage-init='{"validation":{}}'>
+                <?= $block->getBlockHtml('formkey') ?>
+                <?php if ($checkoutSessionId = $block->getCheckoutSessionId()): ?>
+                <input type="hidden" name="amazonCheckoutSessionId"
+                       value="<?= $block->escapeHtmlAttr($checkoutSessionId) ?>">
+                <?php endif; ?>
 
                 <fieldset class="fieldset" data-hasrequired="<?= $block->escapeHtml(__('* Required Fields')) ?>">
                     <div class="field email required">

@@ -20,6 +20,7 @@ use Amazon\PayV2\Client\ClientFactoryInterface;
 use Amazon\PayV2\Api\Data\AmazonCustomerInterface;
 use Amazon\PayV2\Domain\AmazonCustomerFactory;
 use Amazon\PayV2\Model\AmazonConfig;
+use Amazon\PayV2\Model\SignInState;
 use Amazon\PayV2\Model\Validator\AccessTokenRequestValidator;
 use Magento\Customer\Model\Account\Redirect as AccountRedirect;
 use Amazon\PayV2\Helper\Session;
@@ -28,6 +29,7 @@ use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Customer\Model\Url;
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\ObjectManager;
 use Magento\Store\Model\StoreManager;
 use Psr\Log\LoggerInterface;
 use Amazon\PayV2\Model\Customer\MatcherInterface;
@@ -113,6 +115,11 @@ abstract class Login extends Action
     protected $checkoutSessionManagement;
 
     /**
+     * @var SignInState
+     */
+    protected $signInState;
+
+    /**
      * Login constructor.
      * @param Context $context
      * @param AmazonCustomerFactory $amazonCustomerFactory
@@ -129,6 +136,8 @@ abstract class Login extends Action
      * @param StoreManager $storeManager
      * @param UrlInterface $url
      * @param AccountManagementInterface $accountManagement
+     * @param CheckoutSessionManagementInterface $checkoutSessionManagement
+     * @param SignInState|null $signInState
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -147,7 +156,8 @@ abstract class Login extends Action
         StoreManager $storeManager,
         UrlInterface $url,
         AccountManagementInterface $accountManagement,
-        CheckoutSessionManagementInterface $checkoutSessionManagement
+        CheckoutSessionManagementInterface $checkoutSessionManagement,
+        SignInState $signInState = null
     ) {
         $this->amazonCustomerFactory       = $amazonCustomerFactory;
         $this->amazonAdapter               = $amazonAdapter;
@@ -164,6 +174,7 @@ abstract class Login extends Action
         $this->url                         = $url;
         $this->accountManagement           = $accountManagement;
         $this->checkoutSessionManagement   = $checkoutSessionManagement;
+        $this->signInState                 = $signInState ?: ObjectManager::getInstance()->get(SignInState::class);
         parent::__construct($context);
     }
 
@@ -206,11 +217,15 @@ abstract class Login extends Action
     }
 
     /**
-     * @return string
+     * Redirect buyer to Magento customer login URL
+     *
+     * Without a referer back to this page, which would carry the buyer token into the login URL.
+     *
+     * @return \Magento\Framework\App\ResponseInterface
      */
     protected function getRedirectLogin()
     {
-        return $this->_redirect($this->customerUrl->getLoginUrl());
+        return $this->_redirect(Url::ROUTE_ACCOUNT_LOGIN);
     }
 
     /**
