@@ -18,10 +18,11 @@ define([
     'amazonCore',
     'amazonPaymentConfig',
     'amazonCsrf',
+    'amazonAuthorize',
     'mage/loader',
     'jquery/ui',
     'mage/cookies'
-], function ($, amazonCore, amazonPaymentConfig, amazonCsrf) {
+], function ($, amazonCore, amazonPaymentConfig, amazonCsrf, amazonAuthorize) {
     'use strict';
 
     var self;
@@ -37,11 +38,15 @@ define([
             // start the loading animation. WIll en on redirect, no explicit stop here
             $('body').trigger('processStart');
 
-            //verify nonce first
-            this.redirectOnInvalidState();
+            //verify nonce first, and stop here if we're already leaving for the login page
+            if (this.redirectOnInvalidState()) {
+                return;
+            }
 
             // we don't have the customer's consent or invalid request
-            this.redirectOnRequestWithError();
+            if (this.redirectOnRequestWithError()) {
+                return;
+            }
             this.setAuthStateCookies();
             self.redirect();
         },
@@ -78,28 +83,40 @@ define([
          * Redirect user to correct controller which logs them into M2 via Amazon hash
          */
         redirect: function () {
-            window.location = amazonPaymentConfig.getValue('redirectUrl') + '?access_token=' +
-                this.getURLParameter('access_token', location.hash);
+            amazonAuthorize.redirect(
+                amazonPaymentConfig.getValue('redirectUrl'),
+                this.getURLParameter('access_token', location.hash)
+            );
         },
 
         /**
          * Redirect user on invalid state
+         * @returns {Boolean}
          */
         redirectOnInvalidState: function () {
             var state = this.getURLParameter('state', location.hash);
 
             if (!state || !amazonCsrf.isValid(state)) {
                 window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
+
+                return true;
             }
+
+            return false;
         },
 
         /**
          * Redirect user on request error
+         * @returns {Boolean}
          */
         redirectOnRequestWithError: function () {
             if (this.getURLParameter('error', window.location)) {
                 window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
+
+                return true;
             }
+
+            return false;
         }
     });
 
