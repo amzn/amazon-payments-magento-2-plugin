@@ -16,25 +16,66 @@
 define([
     'sjcl',
     'jquery',
+    'Magento_Customer/js/customer-data',
     'mage/cookies'
-], function (sjcl, $) {
+], function (sjcl, $, customerData) {
     'use strict';
 
     return {
         options: {
             wordsLength: 8,
-            cookieName: 'amazon-csrf-state'
+            cookieName: 'amazon-csrf-state',
+            sectionName: 'amazon-login'
         },
 
         /**
-         * Create random string for Amazon CSRF cookie
+         * Load the session's sign-in state if the browser doesn't have it yet
+         */
+        load: function () {
+            if (!this.getSessionValue()) {
+                customerData.reload([this.options.sectionName], false);
+            }
+        },
+
+        /**
+         * Sign-in state of the current session, checked by the Authorize controller
+         * @returns {String}
+         */
+        getSessionValue: function () {
+            var state = customerData.get(this.options.sectionName)().state;
+
+            return typeof state === 'string' ? state : '';
+        },
+
+        /**
+         * Get the state for Amazon and store it in the CSRF cookie
+         *
+         * Uses the session's state so the server can check it on return. Without one (Login with Amazon
+         * disabled), a random value still covers the cookie check.
          */
         generateNewValue: function () {
-            var randomString = sjcl.codec.base64.fromBits(sjcl.random.randomWords(this.options.wordsLength));
+            var value = this.getSessionValue() ||
+                sjcl.codec.base64.fromBits(sjcl.random.randomWords(this.options.wordsLength));
 
-            $.mage.cookies.set(this.options.cookieName, randomString);
+            $.mage.cookies.set(this.options.cookieName, value);
 
-            return randomString;
+            return value;
+        },
+
+        /**
+         * Build the Authorize URL, carrying the sign-in state for the server check
+         *
+         * The server consumes the state, so the section is invalidated to load a new one on the next page.
+         * @param {String} redirectUrl
+         * @param {String} accessToken
+         * @param {String} state
+         * @returns {String}
+         */
+        getRedirectUrl: function (redirectUrl, accessToken, state) {
+            customerData.invalidate([this.options.sectionName]);
+
+            return redirectUrl + '?access_token=' + encodeURIComponent(accessToken) +
+                '&amazonSignInState=' + encodeURIComponent(state);
         },
 
         /**

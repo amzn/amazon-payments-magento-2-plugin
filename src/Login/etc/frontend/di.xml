@@ -23,4 +23,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Customer\CustomerData\SectionPoolInterface">
+        <arguments>
+            <argument name="sectionSourceMap" xsi:type="array">
+                <item name="amazon-login" xsi:type="string">Amazon\Login\CustomerData\AmazonLogin</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
