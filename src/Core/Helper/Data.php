@@ -777,13 +777,17 @@ class Data extends AbstractHelper
     }
 
     /**
-     * @return null
+     * Module version shown in the admin and sent to Amazon. The Amazon Sign-in account linking update adds ".1" to
+     * setup_version (for example 3.9.2 -> 3.9.2.1) instead of changing module.xml, so the patch applies to every
+     * bundled version.
+     *
+     * @return string|null
      */
     public function getVersion()
     {
         $version = $this->moduleList->getOne('Amazon_Core');
         if ($version && isset($version['setup_version'])) {
-            return $version['setup_version'];
+            return $version['setup_version'] . '.1';
         } else {
             return null;
         }
