@@ -17,6 +17,7 @@ namespace Amazon\PayV2\Controller\Login;
 
 use Amazon\PayV2\Api\Data\AmazonCustomerInterface;
 use Amazon\PayV2\Domain\ValidationCredentials;
+use Amazon\PayV2\Model\SignInState;
 use Magento\Framework\Exception\ValidatorException;
 use Magento\Framework\Exception\NotFoundException;
 use Zend_Validate;
@@ -33,6 +34,13 @@ class Authorize extends \Amazon\PayV2\Controller\Login
         }
 
         if (!$this->isValidToken()) {
+            return $this->getRedirectLogin();
+        }
+
+        // The return URL is a plain GET, so make sure this browser is the one that started the sign-in
+        if (!$this->signInState->validate($this->getRequest()->getParam(SignInState::PARAM_NAME))) {
+            $this->logger->error('Amazon Sign-in return rejected: missing or invalid sign-in state');
+            $this->messageManager->addErrorMessage(__('Your Amazon sign-in session has expired. Please try again.'));
             return $this->getRedirectLogin();
         }
 
@@ -73,12 +81,10 @@ class Authorize extends \Amazon\PayV2\Controller\Login
             return $this->createCustomer($amazonCustomer);
         }
 
+        // An Amazon ID is never linked to an existing account without the password of that account,
+        // and this applies to a logged-in session too
         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
-            if (! $this->session->isLoggedIn()) {
-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
-            }
-
-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
+            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
         }
 
         return $customerData;

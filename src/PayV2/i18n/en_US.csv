@@ -5,3 +5,5 @@
 "This transaction was cancelled. Please try again.","The transaction has been canceled, please try again."
 "This transaction was declined. Please try again using a different payment method.","The transaction has been declined, please try to use another payment method."
 "or continue with Standard Checkout","or continue with Standard Checkout"
+"Your Amazon sign-in session has expired. Please try again.","Your Amazon sign-in session has expired. Please try again."
+"Your session has expired, please reload the page and try again.","Your session has expired, please reload the page and try again."
