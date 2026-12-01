@@ -18,7 +18,8 @@ var config = {
         '*': {
             amazonLogout: 'Amazon_Login/js/amazon-logout',
             amazonOAuthRedirect: 'Amazon_Login/js/amazon-redirect',
-            amazonCsrf: 'Amazon_Login/js/amazon-csrf'
+            amazonCsrf: 'Amazon_Login/js/amazon-csrf',
+            amazonAuthorize: 'Amazon_Login/js/amazon-authorize'
         }
     }
 };
