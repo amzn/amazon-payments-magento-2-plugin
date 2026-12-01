@@ -38,7 +38,9 @@ define([
             $('body').trigger('processStart');
 
             //verify nonce first
-            this.redirectOnInvalidState();
+            if (!this.redirectOnInvalidState()) {
+                return;
+            }
 
             // we don't have the customer's consent or invalid request
             this.redirectOnRequestWithError();
@@ -79,18 +81,24 @@ define([
          */
         redirect: function () {
             window.location = amazonPaymentConfig.getValue('redirectUrl') + '?access_token=' +
-                this.getURLParameter('access_token', location.hash);
+                this.getURLParameter('access_token', location.hash) +
+                '&state=' + encodeURIComponent(this.getURLParameter('state', location.hash));
         },
 
         /**
          * Redirect user on invalid state
+         * @returns {Boolean} true if the state is valid
          */
         redirectOnInvalidState: function () {
             var state = this.getURLParameter('state', location.hash);
 
             if (!state || !amazonCsrf.isValid(state)) {
                 window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
+
+                return false;
             }
+
+            return true;
         },
 
         /**
