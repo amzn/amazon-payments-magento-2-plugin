@@ -68,10 +68,28 @@ class OrderCustomerManagement
         $isAmazonPayment = $paymentMethodName === AmazonPaymentMethod::PAYMENT_METHOD_CODE;
         $amazonCustomer = $this->loginSessionHelper->getAmazonCustomer();
 
-        if ($isAmazonPayment && $amazonCustomer) {
+        // The Amazon customer in session isn't proof of ownership on its own, so only link it
+        // to the new account when that account uses the same (Amazon-verified) email address
+        if ($isAmazonPayment && $amazonCustomer && $this->isSameEmail($amazonCustomer, $customerData)) {
             $this->customerManager->updateLink($customerData->getId(), $amazonCustomer->getId());
+            $this->loginSessionHelper->clearAmazonCustomer();
         }
 
         return $customerData;
+    }
+
+    /**
+     * True if the Amazon customer and the Magento customer have the same email address
+     *
+     * @param \Amazon\Core\Domain\AmazonCustomer $amazonCustomer
+     * @param CustomerInterface $customer
+     * @return bool
+     */
+    private function isSameEmail($amazonCustomer, $customer)
+    {
+        $amazonEmail = (string)$amazonCustomer->getEmail();
+
+        return $amazonEmail !== ''
+            && strcasecmp($amazonEmail, (string)$customer->getEmail()) === 0;
     }
 }

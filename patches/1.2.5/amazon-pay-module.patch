@@ -1,0 +1,26 @@
+diff --git a/view/frontend/web/js/amazon-button.js b/view/frontend/web/js/amazon-button.js
+index 9ed211a9..cd9d34a4 100644
+--- a/view/frontend/web/js/amazon-button.js
++++ b/view/frontend/web/js/amazon-button.js
+@@ -18,10 +18,11 @@ define([
+     'Magento_Customer/js/section-config',
+     'Amazon_Payment/js/model/amazonPaymentConfig',
+     'amazonCsrf',
++    'amazonAuthorize',
+     'modernizr/modernizr',
+     'amazonCore',
+     'jquery/ui'
+-], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf) {
++], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, amazonAuthorize) {
+     "use strict";
+ 
+     var _this,
+@@ -72,7 +73,7 @@ define([
+             if (sections) {
+                 customerData.invalidate(sections);
+             }
+-            window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
++            amazonAuthorize.redirect(_this.options.redirectUrl, event.access_token);
+         },
+         _popupCallback: function () {
+             return _this.usePopUp() ? _this.secureHttpsCallback : amazonPaymentConfig.getValue('oAuthHashRedirectUrl');

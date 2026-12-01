@@ -1,0 +1,14 @@
+diff --git a/Block/Adminhtml/System/Config/Form/Version.php b/Block/Adminhtml/System/Config/Form/Version.php
+index 63d4c98f..43609431 100644
+--- a/Block/Adminhtml/System/Config/Form/Version.php
++++ b/Block/Adminhtml/System/Config/Form/Version.php
+@@ -51,7 +51,8 @@ class Version extends \Magento\Config\Block\System\Config\Form\Field
+     {
+         $version = $this->_moduleList->getOne($module);
+         if ($version && isset($version['setup_version'])) {
+-            return $version['setup_version'];
++            // The Amazon Sign-in account linking update adds ".1" to the version it reports
++            return $version['setup_version'] . '.1';
+         } else {
+             return __('--');
+         }
