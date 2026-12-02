@@ -21,6 +21,11 @@ use Magento\Store\Model\StoreManagerInterface;
 /**
  * Accepts only absolute http(s) URLs that point at one of this Magento install's store hosts.
  *
+ * The allowlist is every store view's base URLs (web and link, secure and unsecure), not only the
+ * current store. That is intentional: all of them are merchant-configured origins, and the store
+ * resolved on the return request is not guaranteed to be the one that built the URL. An http origin
+ * is accepted only when a store's base URL is configured as http.
+ *
  * This is an allowlist check. A URL passes only when its scheme is http or https, it has no
  * credentials, and its scheme, host and port equal those of a store base URL. A URL with
  * whitespace, control characters or backslashes fails, because browsers read those differently

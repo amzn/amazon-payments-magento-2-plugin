@@ -102,7 +102,8 @@ class Cancel implements HttpGetActionInterface
      */
     public function execute()
     {
-        if (!$this->amazonConfig->isEnabled()) {
+        // Gate on the admin setting only; buyer eligibility (IP, currency) must not block the cancel return
+        if (!$this->amazonConfig->isActive()) {
             return $this->resultFactory->create(ResultFactory::TYPE_FORWARD)->forward('noroute');
         }
 
@@ -138,7 +139,7 @@ class Cancel implements HttpGetActionInterface
 
         $redirectUrl = $this->decodeRedirectParam($redirectParam);
         if ($redirectUrl === null || !$this->redirectUrlValidator->isValid($redirectUrl)) {
-            // Only send the buyer back to this store; anything else goes to the cart
+            // Only redirect to a store base URL of this installation; anything else goes to the cart
             return $result->setPath('checkout/cart');
         }
 
