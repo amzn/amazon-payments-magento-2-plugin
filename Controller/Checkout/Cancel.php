@@ -15,6 +15,8 @@
  */
 namespace Amazon\Pay\Controller\Checkout;
 
+use Amazon\Pay\Logger\ExceptionLogger;
+use Amazon\Pay\Model\Adapter\AmazonPayAdapter;
 use Amazon\Pay\Model\AmazonConfig;
 use Amazon\Pay\Model\CheckoutSessionManagement;
 use Amazon\Pay\Model\Validator\RedirectUrlValidator;
@@ -29,6 +31,11 @@ use Amazon\Pay\Gateway\Config\Config;
 
 class Cancel implements HttpGetActionInterface
 {
+    /**
+     * Amazon checkout session state after the buyer cancelled or the payment was declined
+     */
+    private const AMAZON_SESSION_STATE_CANCELED = 'Canceled';
+
     /**
      * @var RequestInterface
      */
@@ -65,6 +72,16 @@ class Cancel implements HttpGetActionInterface
     private $redirectUrlValidator;
 
     /**
+     * @var AmazonPayAdapter
+     */
+    private $amazonAdapter;
+
+    /**
+     * @var ExceptionLogger
+     */
+    private $exceptionLogger;
+
+    /**
      * @param RequestInterface $request
      * @param ResultFactory $resultFactory
      * @param Session $magentoCheckoutSession
@@ -72,6 +89,8 @@ class Cancel implements HttpGetActionInterface
      * @param ManagerInterface $messageManager
      * @param AmazonConfig|null $amazonConfig
      * @param RedirectUrlValidator|null $redirectUrlValidator
+     * @param AmazonPayAdapter|null $amazonAdapter
+     * @param ExceptionLogger|null $exceptionLogger
      */
     public function __construct(
         RequestInterface $request,
@@ -80,7 +99,9 @@ class Cancel implements HttpGetActionInterface
         CheckoutSessionManagement $checkoutSessionManagement,
         ManagerInterface $messageManager,
         ?AmazonConfig $amazonConfig = null,
-        ?RedirectUrlValidator $redirectUrlValidator = null
+        ?RedirectUrlValidator $redirectUrlValidator = null,
+        ?AmazonPayAdapter $amazonAdapter = null,
+        ?ExceptionLogger $exceptionLogger = null
     ) {
         $this->request = $request;
         $this->resultFactory = $resultFactory;
@@ -91,6 +112,10 @@ class Cancel implements HttpGetActionInterface
             ?: ObjectManager::getInstance()->get(AmazonConfig::class);
         $this->redirectUrlValidator = $redirectUrlValidator
             ?: ObjectManager::getInstance()->get(RedirectUrlValidator::class);
+        $this->amazonAdapter = $amazonAdapter
+            ?: ObjectManager::getInstance()->get(AmazonPayAdapter::class);
+        $this->exceptionLogger = $exceptionLogger
+            ?: ObjectManager::getInstance()->get(ExceptionLogger::class);
     }
 
     /**
@@ -117,19 +142,16 @@ class Cancel implements HttpGetActionInterface
             return $result->setPath('checkout/cart');
         }
 
-        // check if there is an order still in the session, then and cancel it
+        // Only cancel orders that were never paid and whose Amazon checkout session is cancelled
         if ($order = $this->magentoCheckoutSession->getLastRealOrder()) {
             if (!empty($order->getData())
-                && $order->getState() !== Order::STATE_CANCELED
+                && in_array($order->getState(), [Order::STATE_PAYMENT_REVIEW, Order::STATE_PROCESSING], true)
                 && $order->getPayment()
-                && (
-                    $order->getPayment()->getMethod() === Config::CODE ||
-                    $order->getPayment()->getMethod() === Config::VAULT_CODE
-                    )
+                && $order->getPayment()->getMethod() === Config::CODE
             ) {
                 $quote = $this->magentoCheckoutSession->getQuote();
 
-                if (!$quote->getIsActive()) {
+                if (!$quote->getIsActive() && $this->isAmazonCheckoutCanceled($order)) {
                     $this->checkoutSessionManagement->cancelOrder($order, $quote);
 
                     $this->magentoCheckoutSession->restoreQuote();
@@ -144,6 +166,44 @@ class Cancel implements HttpGetActionInterface
         }
 
         return $result->setUrl($redirectUrl);
+    }
+
+    /**
+     * True only if the order was never paid and Amazon reports its checkout session as cancelled
+     *
+     * The order must still be waiting on the checkout session it was placed with: its last transaction is
+     * that session (set when the order is placed before authorization) and it has no charge permission.
+     * A paid order, or one carrying a stale session id from an earlier attempt, fails this without calling
+     * Amazon. Any Amazon answer other than a successful response with state Canceled (Open, Completed, an
+     * error response, an exception) leaves the order alone. An order left in payment_review is resolved by
+     * the amazon_pay_cleanup_sessions cron; one left in processing (placement-time status update failed) is not.
+     *
+     * @param Order $order
+     * @return bool
+     */
+    private function isAmazonCheckoutCanceled(Order $order)
+    {
+        $payment = $order->getPayment();
+        $amazonSessionId = $payment->getAdditionalInformation('amazon_session_id');
+        if (!is_string($amazonSessionId) || $amazonSessionId === ''
+            || $payment->getLastTransId() !== $amazonSessionId
+            || !empty($payment->getAdditionalInformation('charge_permission_id'))
+        ) {
+            return false;
+        }
+
+        try {
+            $amazonSession = $this->amazonAdapter->getCheckoutSession($order->getStoreId(), $amazonSessionId);
+        } catch (\Throwable $e) {
+            $this->exceptionLogger->logException(
+                $e instanceof \Exception ? $e : new \RuntimeException($e->getMessage(), 0, $e)
+            );
+            return false;
+        }
+
+        return is_array($amazonSession)
+            && (int)($amazonSession['status'] ?? 0) === 200
+            && ($amazonSession['statusDetails']['state'] ?? null) === self::AMAZON_SESSION_STATE_CANCELED;
     }
 
     /**
