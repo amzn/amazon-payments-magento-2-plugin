@@ -67,7 +67,7 @@ class OrderCurrencyComment
             if ($order->getBaseCurrencyCode() != $order->getOrderCurrencyCode() &&
                 (($subject->getMessage() instanceof Phrase
                 && $subject->getMessage()->getText() == 'Canceled order online')
-                || strpos($subject->getTransactionId(), '-void') !== false)
+                || strpos($subject->getTransactionId() ?? '', '-void') !== false)
             ) {
                 return $result .' ['. $order->formatPriceTxt($subject->getAmountOrdered()) .']';
             }
