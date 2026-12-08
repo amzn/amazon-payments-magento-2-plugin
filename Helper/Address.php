@@ -167,6 +167,14 @@ class Address
             $region->loadByName($amazonAddress->getState(), $countryId);
         }
 
+        if (!$region->getId() && $countryId) {
+            $region = $region->getCollection()
+                ->addCountryFilter($countryId)
+                ->addFieldToFilter('name', $amazonAddress->getState())
+                ->setPageSize(1)
+                ->getFirstItem();
+        }
+
         if ($region->getId()) {
             $regionData
                 ->setRegionId($region->getId())
