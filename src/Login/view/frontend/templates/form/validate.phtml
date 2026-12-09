@@ -30,6 +30,7 @@
                   method="post"
                   id="form-validate"
                   data-mage-init='{"validation":{}}'>
+                <?= $block->getBlockHtml('formkey') ?>
 
                 <fieldset class="fieldset" data-hasrequired="<?= $block->escapeHtml(__('* Required Fields')) ?>">
                     <div class="field email required">

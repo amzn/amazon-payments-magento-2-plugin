@@ -13,7 +13,8 @@ For more information about Amazon Pay and Magento 2, please visit our [Amazon Pa
 | ------------- | ------------- |
 | 2.1.0 - 2.2.3  | [1.x](https://github.com/amzn/amazon-payments-magento-2-plugin/tree/1.x) |
 | 2.2.4 - 2.2.5  | [2.x](https://github.com/amzn/amazon-payments-magento-2-plugin/tree/2.x) |
-| 2.2.6 and above  | [master](https://github.com/amzn/amazon-payments-magento-2-plugin/tree/master) |
+| 2.2.6 - 2.2.11  | [2.1.x](https://github.com/amzn/amazon-payments-magento-2-plugin/tree/2.1.x) |
+| 2.3.0 and above  | [master](https://github.com/amzn/amazon-payments-magento-2-plugin/tree/master) |
 
 * SSL is installed on your site and active on Checkout and Login pages
 * A verified Amazon Pay merchant account - [sign up here](https://pay.amazon.com/signup)!
@@ -21,3 +22,4 @@ For more information about Amazon Pay and Magento 2, please visit our [Amazon Pa
 ## Installation and Configuration
 
 Please follow the instructions in the [User Guide](https://amzn.github.io/amazon-payments-magento-2-plugin)
+Amazon Pay 2.0.16, for Magento 2.2.4 - 2.2.5, needs the Amazon Sign-in account linking update to 2.0.16.1. The patch and instructions to apply it are in [PATCH_INSTRUCTIONS.MD](https://github.com/amzn/amazon-payments-magento-2-plugin/blob/2.x/PATCH_INSTRUCTIONS.MD).

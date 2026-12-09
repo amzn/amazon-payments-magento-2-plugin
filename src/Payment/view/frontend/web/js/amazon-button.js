@@ -18,10 +18,11 @@ define([
     'Magento_Customer/js/section-config',
     'Amazon_Payment/js/model/amazonPaymentConfig',
     'amazonCsrf',
+    'amazonAuthorize',
     'modernizr/modernizr',
     'amazonCore',
     'jquery/ui'
-], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf) {
+], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, amazonAuthorize) {
     'use strict';
     var _this,
         $button;
@@ -86,7 +87,7 @@ define([
                 if (sections) {
                     customerData.invalidate(sections);
                 }
-                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
+                amazonAuthorize.redirect(_this.options.redirectUrl, event.access_token);
                 // jscs:enable requireCamelCaseOrUpperCaseIdentifiers
             },
 
