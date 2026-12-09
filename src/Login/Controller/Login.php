@@ -22,10 +22,12 @@ use Amazon\Core\Helper\Data as AmazonCoreHelper;
 use Amazon\Login\Model\Validator\AccessTokenRequestValidator;
 use Amazon\Login\Model\Customer\Account\Redirect as AccountRedirect;
 use Amazon\Login\Helper\Session;
+use Amazon\Login\Model\SignInState;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Customer\Model\Url;
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
+use Magento\Framework\App\ObjectManager;
 use Psr\Log\LoggerInterface;
 use Amazon\Login\Model\Customer\MatcherInterface;
 use Amazon\Login\Api\CustomerLinkManagementInterface;
@@ -100,6 +102,11 @@ abstract class Login extends Action
     protected $logger;
 
     /**
+     * @var SignInState
+     */
+    protected $signInState;
+
+    /**
      * Login constructor.
      * @param Context $context
      * @param AmazonCustomerFactory $amazonCustomerFactory
@@ -114,6 +121,7 @@ abstract class Login extends Action
      * @param CustomerSession $customerSession
      * @param Session $session
      * @param LoggerInterface $logger
+     * @param SignInState|null $signInState
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -128,7 +136,8 @@ abstract class Login extends Action
         CustomerLinkManagementInterface $customerLinkManagement,
         CustomerSession $customerSession,
         Session $session,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        SignInState $signInState = null
     ) {
         $this->amazonCustomerFactory       = $amazonCustomerFactory;
         $this->clientFactory               = $clientFactory;
@@ -141,6 +150,7 @@ abstract class Login extends Action
         $this->customerSession             = $customerSession;
         $this->session                     = $session;
         $this->logger                      = $logger;
+        $this->signInState                 = $signInState ?: ObjectManager::getInstance()->get(SignInState::class);
         parent::__construct($context);
     }
 
@@ -184,11 +194,13 @@ abstract class Login extends Action
     }
 
     /**
+     * Without a referer back to this page, which would carry the access token into the login URL.
+     *
      * @return string
      */
     protected function getRedirectLogin()
     {
-        return $this->_redirect($this->customerUrl->getLoginUrl());
+        return $this->_redirect(Url::ROUTE_ACCOUNT_LOGIN);
     }
 
     /**

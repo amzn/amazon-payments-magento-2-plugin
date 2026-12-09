@@ -1,0 +1,733 @@
+diff --git a/Controller/Login.php b/Controller/Login.php
+index 4989d51..969d47d 100644
+--- a/Controller/Login.php
++++ b/Controller/Login.php
+@@ -22,10 +22,12 @@ use Amazon\Core\Helper\Data as AmazonCoreHelper;
+ use Amazon\Login\Model\Validator\AccessTokenRequestValidator;
+ use Amazon\Login\Model\Customer\Account\Redirect as AccountRedirect;
+ use Amazon\Login\Helper\Session;
++use Amazon\Login\Model\SignInState;
+ use Magento\Customer\Model\Session as CustomerSession;
+ use Magento\Customer\Model\Url;
+ use Magento\Framework\App\Action\Action;
+ use Magento\Framework\App\Action\Context;
++use Magento\Framework\App\ObjectManager;
+ use Psr\Log\LoggerInterface;
+ use Amazon\Login\Model\Customer\MatcherInterface;
+ use Amazon\Login\Api\CustomerLinkManagementInterface;
+@@ -91,6 +93,11 @@ abstract class Login extends Action
+      */
+     protected $logger;
+ 
++    /**
++     * @var SignInState
++     */
++    protected $signInState;
++
+     /**
+      * Login constructor.
+      * @param Context $context
+@@ -106,6 +113,7 @@ abstract class Login extends Action
+      * @param CustomerSession $customerSession
+      * @param Session $session
+      * @param LoggerInterface $logger
++     * @param SignInState|null $signInState
+      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+      */
+     public function __construct(
+@@ -120,7 +128,8 @@ abstract class Login extends Action
+         CustomerLinkManagementInterface $customerLinkManagement,
+         CustomerSession $customerSession,
+         Session $session,
+-        LoggerInterface $logger
++        LoggerInterface $logger,
++        SignInState $signInState = null
+     ) {
+         $this->amazonCustomerFactory       = $amazonCustomerFactory;
+         $this->clientFactory               = $clientFactory;
+@@ -133,6 +142,7 @@ abstract class Login extends Action
+         $this->customerSession             = $customerSession;
+         $this->session                     = $session;
+         $this->logger                      = $logger;
++        $this->signInState                 = $signInState ?: ObjectManager::getInstance()->get(SignInState::class);
+         parent::__construct($context);
+     }
+ 
+@@ -176,11 +186,13 @@ abstract class Login extends Action
+     }
+ 
+     /**
++     * Without a referer back to this page, which would carry the access token into the login URL.
++     *
+      * @return string
+      */
+     protected function getRedirectLogin()
+     {
+-        return $this->_redirect($this->customerUrl->getLoginUrl());
++        return $this->_redirect(Url::ROUTE_ACCOUNT_LOGIN);
+     }
+ 
+     /**
+diff --git a/Controller/Login/Authorize.php b/Controller/Login/Authorize.php
+index f7700c6..a2322cd 100644
+--- a/Controller/Login/Authorize.php
++++ b/Controller/Login/Authorize.php
+@@ -17,6 +17,7 @@ namespace Amazon\Login\Controller\Login;
+ 
+ use Amazon\Core\Api\Data\AmazonCustomerInterface;
+ use Amazon\Login\Domain\ValidationCredentials;
++use Amazon\Login\Model\SignInState;
+ use Magento\Framework\Exception\ValidatorException;
+ use Magento\Framework\Exception\NotFoundException;
+ use Zend_Validate;
+@@ -32,6 +33,13 @@ class Authorize extends \Amazon\Login\Controller\Login
+             throw new NotFoundException(__('Action is not available'));
+         }
+ 
++        // The return URL is a plain GET, so make sure this browser is the one that started the sign-in
++        if (!$this->signInState->validate($this->getRequest()->getParam(SignInState::PARAM_NAME))) {
++            $this->logger->error('Amazon Sign-in return rejected: missing or invalid sign-in state');
++            $this->messageManager->addErrorMessage(__('Your Amazon sign-in session has expired. Please try again.'));
++            return $this->getRedirectLogin();
++        }
++
+         if (!$this->isValidToken()) {
+             return $this->getRedirectLogin();
+         }
+@@ -63,6 +71,14 @@ class Authorize extends \Amazon\Login\Controller\Login
+         return $this->getRedirectAccount();
+     }
+ 
++    /**
++     * Match the Amazon customer to a Magento account, asking for the account password before linking
++     * a new Amazon ID to it. This applies to a logged-in session too: an Amazon ID is never linked
++     * to an existing account without the password of that account.
++     *
++     * @param AmazonCustomerInterface $amazonCustomer
++     * @return \Magento\Customer\Api\Data\CustomerInterface|ValidationCredentials
++     */
+     protected function processAmazonCustomer(AmazonCustomerInterface $amazonCustomer)
+     {
+         $customerData = $this->matcher->match($amazonCustomer);
+@@ -72,11 +88,7 @@ class Authorize extends \Amazon\Login\Controller\Login
+         }
+ 
+         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
+-            if (! $this->session->isLoggedIn()) {
+-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+-            }
+-
+-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
++            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+         }
+ 
+         return $customerData;
+diff --git a/Controller/Login/ValidatePost.php b/Controller/Login/ValidatePost.php
+index 8261abf..cd99708 100644
+--- a/Controller/Login/ValidatePost.php
++++ b/Controller/Login/ValidatePost.php
+@@ -19,12 +19,16 @@ use Amazon\Login\Api\CustomerLinkManagementInterface;
+ use Amazon\Login\Domain\ValidationCredentials;
+ use Amazon\Login\Helper\Session;
+ use Amazon\Login\Model\Customer\Account\Redirect as AccountRedirect;
++use Magento\Customer\Model\AuthenticationInterface;
+ use Magento\Customer\Model\CustomerRegistry;
+ use Magento\Framework\App\Action\Action;
+ use Magento\Framework\App\Action\Context;
++use Magento\Framework\App\Action\HttpPostActionInterface;
++use Magento\Framework\App\ObjectManager;
++use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
+ use Magento\Framework\Encryption\Encryptor;
+ 
+-class ValidatePost extends Action
++class ValidatePost extends Action implements HttpPostActionInterface
+ {
+     /**
+      * @var Session
+@@ -51,15 +55,27 @@ class ValidatePost extends Action
+      */
+     private $customerLinkManagement;
+ 
++    /**
++     * @var FormKeyValidator
++     */
++    private $formKeyValidator;
++
++    /**
++     * @var AuthenticationInterface
++     */
++    private $authentication;
++
+     /**
+      * ValidatePost constructor.
+      *
+-     * @param Context                  $context
+-     * @param Session                  $session
+-     * @param AccountRedirect          $accountRedirect
+-     * @param CustomerRegistry         $customerRegistry
+-     * @param Encryptor                $encryptor
+-     * @param customerLinkManagement   $customerLinkManagement
++     * @param Context                      $context
++     * @param Session                      $session
++     * @param AccountRedirect              $accountRedirect
++     * @param CustomerRegistry             $customerRegistry
++     * @param Encryptor                    $encryptor
++     * @param customerLinkManagement       $customerLinkManagement
++     * @param FormKeyValidator|null        $formKeyValidator
++     * @param AuthenticationInterface|null $authentication
+      */
+     public function __construct(
+         Context $context,
+@@ -67,7 +83,9 @@ class ValidatePost extends Action
+         AccountRedirect $accountRedirect,
+         CustomerRegistry $customerRegistry,
+         Encryptor $encryptor,
+-        CustomerLinkManagementInterface $customerLinkManagement
++        CustomerLinkManagementInterface $customerLinkManagement,
++        FormKeyValidator $formKeyValidator = null,
++        AuthenticationInterface $authentication = null
+     ) {
+         parent::__construct($context);
+ 
+@@ -76,25 +94,59 @@ class ValidatePost extends Action
+         $this->customerRegistry       = $customerRegistry;
+         $this->encryptor              = $encryptor;
+         $this->customerLinkManagement = $customerLinkManagement;
++        $this->formKeyValidator       = $formKeyValidator
++            ?: ObjectManager::getInstance()->get(FormKeyValidator::class);
++        $this->authentication         = $authentication
++            ?: ObjectManager::getInstance()->get(AuthenticationInterface::class);
+     }
+ 
+     public function execute()
+     {
++        if (!$this->formKeyValidator->validate($this->getRequest())) {
++            $this->messageManager->addErrorMessage(
++                __('Your session has expired, please reload the page and try again.')
++            );
++            return $this->redirectToValidate();
++        }
++
+         $credentials = $this->session->getValidationCredentials();
+ 
+         if (null !== $credentials && $credentials instanceof ValidationCredentials) {
+-            $password = $this->getRequest()->getParam('password');
+-            $hash     = $this->customerRegistry->retrieveSecureData($credentials->getCustomerId())->getPasswordHash();
+-
+-            if ($this->encryptor->validateHash($password, $hash)) {
+-                $this->customerLinkManagement->updateLink($credentials->getCustomerId(), $credentials->getAmazonId());
+-                $this->session->loginById($credentials->getCustomerId());
+-            } else {
+-                $this->messageManager->addErrorMessage('The password supplied was incorrect');
+-                return $this->_redirect($this->_url->getRouteUrl('*/*/validate'));
++            $customerId = $credentials->getCustomerId();
++
++            // Check the password of the account being linked, honouring Magento's lockout rules
++            if ($this->authentication->isLocked($customerId)) {
++                $this->messageManager->addErrorMessage(__(
++                    'The account sign-in was incorrect or your account is disabled temporarily. '
++                    . 'Please wait and try again later.'
++                ));
++                return $this->redirectToValidate();
+             }
++
++            $password = (string)$this->getRequest()->getParam('password');
++            $hash     = $this->customerRegistry->retrieveSecureData($customerId)->getPasswordHash();
++
++            if (!$this->encryptor->validateHash($password, (string)$hash)) {
++                $this->authentication->processAuthenticationFailure($customerId);
++                $this->messageManager->addErrorMessage(__('The password supplied was incorrect'));
++                return $this->redirectToValidate();
++            }
++
++            $this->session->clearValidationCredentials();
++            $this->customerLinkManagement->updateLink($customerId, $credentials->getAmazonId());
++            $this->session->loginById($customerId);
+         }
+ 
+         return $this->accountRedirect->getRedirect();
+     }
++
++    /**
++     * Redirect back to the password confirmation
++     *
++     * @return \Magento\Framework\App\ResponseInterface
++     */
++    private function redirectToValidate()
++    {
++        return $this->_redirect($this->_url->getRouteUrl('*/*/validate'));
++    }
+ }
+diff --git a/CustomerData/AmazonLogin.php b/CustomerData/AmazonLogin.php
+new file mode 100644
+index 0000000..de41dff
+--- /dev/null
++++ b/CustomerData/AmazonLogin.php
+@@ -0,0 +1,70 @@
++<?php
++/**
++ * Copyright 2016 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License").
++ * You may not use this file except in compliance with the License.
++ * A copy of the License is located at
++ *
++ *  http://aws.amazon.com/apache2.0
++ *
++ * or in the "license" file accompanying this file. This file is distributed
++ * on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
++ * express or implied. See the License for the specific language governing
++ * permissions and limitations under the License.
++ */
++namespace Amazon\Login\CustomerData;
++
++use Amazon\Core\Helper\Data as AmazonCoreHelper;
++use Amazon\Login\Model\SignInState;
++use Magento\Customer\CustomerData\SectionSourceInterface;
++
++/**
++ * Private content section that hands the session's sign-in state to the Amazon button
++ *
++ * It's loaded through customer data rather than rendered into the page, so it works with full page cache.
++ *
++ * @deprecated As of February 2021, this Legacy Amazon Pay plugin has been
++ * deprecated, in favor of a newer Amazon Pay version available through GitHub
++ * and Magento Marketplace. Please download the new plugin for automatic
++ * updates and to continue providing your customers with a seamless checkout
++ * experience. Please see https://pay.amazon.com/help/E32AAQBC2FY42HS for details
++ * and installation instructions.
++ */
++class AmazonLogin implements SectionSourceInterface
++{
++    /**
++     * @var AmazonCoreHelper
++     */
++    private $amazonCoreHelper;
++
++    /**
++     * @var SignInState
++     */
++    private $signInState;
++
++    /**
++     * @param AmazonCoreHelper $amazonCoreHelper
++     * @param SignInState $signInState
++     */
++    public function __construct(
++        AmazonCoreHelper $amazonCoreHelper,
++        SignInState $signInState
++    ) {
++        $this->amazonCoreHelper = $amazonCoreHelper;
++        $this->signInState      = $signInState;
++    }
++
++    /**
++     * {@inheritdoc}
++     */
++    public function getSectionData()
++    {
++        // Only Authorize checks the state, and it isn't available without Login with Amazon
++        if (!$this->amazonCoreHelper->isLwaEnabled()) {
++            return [];
++        }
++
++        return ['state' => $this->signInState->get()];
++    }
++}
+diff --git a/Helper/Session.php b/Helper/Session.php
+index d452fa3..48fe643 100644
+--- a/Helper/Session.php
++++ b/Helper/Session.php
+@@ -114,6 +114,16 @@ class Session
+         return ($credentials) ?: null;
+     }
+ 
++    /**
++     * Remove validation credentials from session
++     *
++     * @return void
++     */
++    public function clearValidationCredentials()
++    {
++        $this->session->unsAmazonValidationCredentials();
++    }
++
+     /**
+      * Check if Magento account is logged in
+      *
+diff --git a/Model/Customer/SessionMatcher.php b/Model/Customer/SessionMatcher.php
+index 588f8ab..6247ea1 100644
+--- a/Model/Customer/SessionMatcher.php
++++ b/Model/Customer/SessionMatcher.php
+@@ -19,6 +19,12 @@ use Amazon\Core\Api\Data\AmazonCustomerInterface;
+ use Amazon\Login\Model\Customer\MatcherInterface;
+ use Magento\Customer\Model\Session;
+ 
++/**
++ * Matches the logged-in customer
++ *
++ * A match from this matcher doesn't prove the shopper owns the Amazon identity, so callers must never
++ * link a new Amazon ID to it without confirming the customer's password (see ValidationCredentials).
++ */
+ class SessionMatcher implements MatcherInterface
+ {
+     /**
+diff --git a/Model/SignInState.php b/Model/SignInState.php
+new file mode 100644
+index 0000000..aee6bc2
+--- /dev/null
++++ b/Model/SignInState.php
+@@ -0,0 +1,80 @@
++<?php
++/**
++ * Copyright 2016 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License").
++ * You may not use this file except in compliance with the License.
++ * A copy of the License is located at
++ *
++ *  http://aws.amazon.com/apache2.0
++ *
++ * or in the "license" file accompanying this file. This file is distributed
++ * on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
++ * express or implied. See the License for the specific language governing
++ * permissions and limitations under the License.
++ */
++namespace Amazon\Login\Model;
++
++use Magento\Customer\Model\Session as CustomerSession;
++
++/**
++ * Per-session anti-CSRF value carried in the Login with Amazon return URL
++ *
++ * @deprecated As of February 2021, this Legacy Amazon Pay plugin has been
++ * deprecated, in favor of a newer Amazon Pay version available through GitHub
++ * and Magento Marketplace. Please download the new plugin for automatic
++ * updates and to continue providing your customers with a seamless checkout
++ * experience. Please see https://pay.amazon.com/help/E32AAQBC2FY42HS for details
++ * and installation instructions.
++ */
++class SignInState
++{
++    const PARAM_NAME = 'amazonSignInState';
++
++    const SESSION_KEY = 'amazon_sign_in_state';
++
++    /**
++     * @var CustomerSession
++     */
++    private $session;
++
++    /**
++     * SignInState constructor
++     *
++     * @param CustomerSession $session
++     */
++    public function __construct(CustomerSession $session)
++    {
++        $this->session = $session;
++    }
++
++    /**
++     * Get the state value for the current session, generating one if needed
++     *
++     * @return string
++     */
++    public function get()
++    {
++        $state = $this->session->getData(self::SESSION_KEY);
++        if (!is_string($state) || $state === '') {
++            $state = bin2hex(random_bytes(32));
++            $this->session->setData(self::SESSION_KEY, $state);
++        }
++
++        return $state;
++    }
++
++    /**
++     * Check a returned state value against the session and consume it, so it can't be replayed
++     *
++     * @param mixed $state
++     * @return bool
++     */
++    public function validate($state)
++    {
++        $expected = $this->session->getData(self::SESSION_KEY, true);
++
++        return is_string($expected) && $expected !== ''
++            && is_string($state) && hash_equals($expected, $state);
++    }
++}
+diff --git a/Plugin/OrderCustomerManagement.php b/Plugin/OrderCustomerManagement.php
+index 5fcf619..befe153 100644
+--- a/Plugin/OrderCustomerManagement.php
++++ b/Plugin/OrderCustomerManagement.php
+@@ -77,11 +77,29 @@ class OrderCustomerManagement
+             $isAmazonPayment   = $paymentMethodName === Config::CODE;
+             $amazonCustomer    = $this->loginSessionHelper->getAmazonCustomer();
+ 
+-            if ($isAmazonPayment && $amazonCustomer) {
++            // The Amazon customer in session isn't proof of ownership on its own, so only link it
++            // to the new account when that account uses the same (Amazon-verified) email address
++            if ($isAmazonPayment && $amazonCustomer && $this->isSameEmail($amazonCustomer, $result)) {
+                 $this->customerLinkManagement->updateLink($result->getId(), $amazonCustomer->getId());
++                $this->loginSessionHelper->clearAmazonCustomer();
+             }
+         }
+ 
+         return $result;
+     }
++
++    /**
++     * True if the Amazon customer and the Magento customer have the same email address
++     *
++     * @param \Amazon\Core\Api\Data\AmazonCustomerInterface $amazonCustomer
++     * @param CustomerInterface $customer
++     * @return bool
++     */
++    private function isSameEmail($amazonCustomer, $customer)
++    {
++        $amazonEmail = (string)$amazonCustomer->getEmail();
++
++        return $amazonEmail !== ''
++            && strcasecmp($amazonEmail, (string)$customer->getEmail()) === 0;
++    }
+ }
+diff --git a/etc/di.xml b/etc/di.xml
+index 2ae5312..74472be 100644
+--- a/etc/di.xml
++++ b/etc/di.xml
+@@ -23,10 +23,11 @@
+     <preference for="Amazon\Login\Api\Data\CustomerLinkSearchResultsInterface" type="Magento\Framework\Api\SearchResults" />
+     <type name="Amazon\Login\Model\Customer\MatcherInterface">
+         <arguments>
++            <!-- An existing link or the Amazon email decides the account; the session is only a fallback -->
+             <argument name="matchers" xsi:type="array">
+-                <item name="sessionmatcher" xsi:type="object">Amazon\Login\Model\Customer\SessionMatcher</item>
+                 <item name="idmatcher" xsi:type="object">Amazon\Login\Model\Customer\IdMatcher</item>
+                 <item name="emailmatcher" xsi:type="object">Amazon\Login\Model\Customer\EmailMatcher</item>
++                <item name="sessionmatcher" xsi:type="object">Amazon\Login\Model\Customer\SessionMatcher</item>
+             </argument>
+         </arguments>
+     </type>
+@@ -53,6 +54,11 @@
+             <argument name="matcher" xsi:type="object">Amazon\Login\Model\Customer\CompositeMatcher</argument>
+         </arguments>
+     </type>
++    <type name="Amazon\Login\Model\SignInState">
++        <arguments>
++            <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
++        </arguments>
++    </type>
+     <type name="Amazon\Login\Helper\Session">
+         <arguments>
+             <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+diff --git a/etc/frontend/di.xml b/etc/frontend/di.xml
+index 70b3c5d..44d7c3f 100644
+--- a/etc/frontend/di.xml
++++ b/etc/frontend/di.xml
+@@ -23,4 +23,11 @@
+             </argument>
+         </arguments>
+     </type>
++    <type name="Magento\Customer\CustomerData\SectionPoolInterface">
++        <arguments>
++            <argument name="sectionSourceMap" xsi:type="array">
++                <item name="amazon-login" xsi:type="string">Amazon\Login\CustomerData\AmazonLogin</item>
++            </argument>
++        </arguments>
++    </type>
+ </config>
+diff --git a/etc/frontend/sections.xml b/etc/frontend/sections.xml
+new file mode 100644
+index 0000000..6778977
+--- /dev/null
++++ b/etc/frontend/sections.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0"?>
++<!--
++/**
++ * Copyright 2016 Amazon.com, Inc. or its affiliates. All Rights Reserved.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License").
++ * You may not use this file except in compliance with the License.
++ * A copy of the License is located at
++ *
++ *  http://aws.amazon.com/apache2.0
++ *
++ * or in the "license" file accompanying this file. This file is distributed
++ * on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
++ * express or implied. See the License for the specific language governing
++ * permissions and limitations under the License.
++ */
++-->
++<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Customer:etc/sections.xsd">
++    <action name="amazon/login/validatepost"/>
++</config>
+diff --git a/i18n/en_US.csv b/i18n/en_US.csv
+index c8b0e7a..2d7bd3a 100644
+--- a/i18n/en_US.csv
++++ b/i18n/en_US.csv
+@@ -118,3 +118,6 @@
+ "Your session has expired, please reload the page and try again.","Your session has expired, please reload the page and try again."
+ "You will be redirected shortly...","You will be redirected shortly..."
+ "If you are not redirected automatically, try refreshing the page, or return to your cart and use another payment method.","If you are not redirected automatically, try refreshing the page, or return to your cart and use another payment method."
++"Your Amazon sign-in session has expired. Please try again.","Your Amazon sign-in session has expired. Please try again."
++"The account sign-in was incorrect or your account is disabled temporarily. Please wait and try again later.","The account sign-in was incorrect or your account is disabled temporarily. Please wait and try again later."
++"The password supplied was incorrect","The password supplied was incorrect"
+diff --git a/view/frontend/templates/form/validate.phtml b/view/frontend/templates/form/validate.phtml
+index 5843b67..8131bb4 100644
+--- a/view/frontend/templates/form/validate.phtml
++++ b/view/frontend/templates/form/validate.phtml
+@@ -30,6 +30,7 @@
+                   method="post"
+                   id="form-validate"
+                   data-mage-init='{"validation":{}}'>
++                <?= $block->getBlockHtml('formkey') ?>
+ 
+                 <fieldset class="fieldset" data-hasrequired="<?= $block->escapeHtml(__('* Required Fields')) ?>">
+                     <div class="field email required">
+diff --git a/view/frontend/web/js/amazon-csrf.js b/view/frontend/web/js/amazon-csrf.js
+index ae28141..56cd929 100644
+--- a/view/frontend/web/js/amazon-csrf.js
++++ b/view/frontend/web/js/amazon-csrf.js
+@@ -16,25 +16,66 @@
+ define([
+     'sjcl',
+     'jquery',
++    'Magento_Customer/js/customer-data',
+     'mage/cookies'
+-], function (sjcl, $) {
++], function (sjcl, $, customerData) {
+     'use strict';
+ 
+     return {
+         options: {
+             wordsLength: 8,
+-            cookieName: 'amazon-csrf-state'
++            cookieName: 'amazon-csrf-state',
++            sectionName: 'amazon-login'
+         },
+ 
+         /**
+-         * Create random string for Amazon CSRF cookie
++         * Load the session's sign-in state if the browser doesn't have it yet
++         */
++        load: function () {
++            if (!this.getSessionValue()) {
++                customerData.reload([this.options.sectionName], false);
++            }
++        },
++
++        /**
++         * Sign-in state of the current session, checked by the Authorize controller
++         * @returns {String}
++         */
++        getSessionValue: function () {
++            var state = customerData.get(this.options.sectionName)().state;
++
++            return typeof state === 'string' ? state : '';
++        },
++
++        /**
++         * Get the state for Amazon and store it in the CSRF cookie
++         *
++         * Uses the session's state so the server can check it on return. Without one (Login with Amazon
++         * disabled), a random value still covers the cookie check.
+          */
+         generateNewValue: function () {
+-            var randomString = sjcl.codec.base64.fromBits(sjcl.random.randomWords(this.options.wordsLength));
++            var value = this.getSessionValue() ||
++                sjcl.codec.base64.fromBits(sjcl.random.randomWords(this.options.wordsLength));
+ 
+-            $.mage.cookies.set(this.options.cookieName, randomString);
++            $.mage.cookies.set(this.options.cookieName, value);
++
++            return value;
++        },
++
++        /**
++         * Build the Authorize URL, carrying the sign-in state for the server check
++         *
++         * The server consumes the state, so the section is invalidated to load a new one on the next page.
++         * @param {String} redirectUrl
++         * @param {String} accessToken
++         * @param {String} state
++         * @returns {String}
++         */
++        getRedirectUrl: function (redirectUrl, accessToken, state) {
++            customerData.invalidate([this.options.sectionName]);
+ 
+-            return randomString;
++            return redirectUrl + '?access_token=' + encodeURIComponent(accessToken) +
++                '&amazonSignInState=' + encodeURIComponent(state);
+         },
+ 
+         /**
+diff --git a/view/frontend/web/js/amazon-redirect.js b/view/frontend/web/js/amazon-redirect.js
+index 11fc386..f8db078 100644
+--- a/view/frontend/web/js/amazon-redirect.js
++++ b/view/frontend/web/js/amazon-redirect.js
+@@ -37,11 +37,15 @@ define([
+             // start the loading animation. WIll en on redirect, no explicit stop here
+             $('body').trigger('processStart');
+ 
+-            //verify nonce first
+-            this.redirectOnInvalidState();
++            //verify nonce first, and stop there: a later redirect would override this one
++            if (this.redirectOnInvalidState()) {
++                return;
++            }
+ 
+             // we don't have the customer's consent or invalid request
+-            this.redirectOnRequestWithError();
++            if (this.redirectOnRequestWithError()) {
++                return;
++            }
+             this.setAuthStateCookies();
+             self.redirect();
+         },
+@@ -78,28 +82,41 @@ define([
+          * Redirect user to correct controller which logs them into M2 via Amazon hash
+          */
+         redirect: function () {
+-            window.location = amazonPaymentConfig.getValue('redirectUrl') + '?access_token=' +
+-                this.getURLParameter('access_token', location.hash);
++            window.location = amazonCsrf.getRedirectUrl(
++                amazonPaymentConfig.getValue('redirectUrl'),
++                this.getURLParameter('access_token', location.hash),
++                this.getURLParameter('state', location.hash)
++            );
+         },
+ 
+         /**
+          * Redirect user on invalid state
++         * @returns {Boolean} true if redirected
+          */
+         redirectOnInvalidState: function () {
+             var state = this.getURLParameter('state', location.hash);
+ 
+             if (!state || !amazonCsrf.isValid(state)) {
+                 window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
++
++                return true;
+             }
++
++            return false;
+         },
+ 
+         /**
+          * Redirect user on request error
++         * @returns {Boolean} true if redirected
+          */
+         redirectOnRequestWithError: function () {
+             if (this.getURLParameter('error', window.location)) {
+                 window.location = amazonPaymentConfig.getValue('customerLoginPageUrl');
++
++                return true;
+             }
++
++            return false;
+         }
+     });
+ 

@@ -20,6 +20,12 @@ use Amazon\Login\Model\Customer\MatcherInterface;
 use Magento\Customer\Model\Session;
 
 /**
+ * Matches the logged-in customer
+ *
+ * A match from this matcher doesn't prove the shopper owns the Amazon identity, so callers must never
+ * link a new Amazon ID to it without confirming the customer's password (see ValidationCredentials).
+ */
+/**
  * @deprecated As of February 2021, this Legacy Amazon Pay plugin has been
  * deprecated, in favor of a newer Amazon Pay version available through GitHub
  * and Magento Marketplace. Please download the new plugin for automatic
