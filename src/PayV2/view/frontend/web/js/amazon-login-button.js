@@ -30,7 +30,13 @@ define([
             },
 
             _loadButtonConfig: function (config, callback) {
+                // Always reload: the sign-in payload carries a single-use, per-session anti-CSRF state
                 checkoutSessionConfigLoad(function (checkoutSessionConfig) {
+                    // Empty when Amazon Pay is disabled for the current store/currency
+                    if (!checkoutSessionConfig || !checkoutSessionConfig['login_payload']) {
+                        this.element.empty();
+                        return;
+                    }
                     callback({
                         merchantId: checkoutSessionConfig['merchant_id'],
                         ledgerCurrency: checkoutSessionConfig['currency'],
@@ -46,7 +52,7 @@ define([
                             publicKeyId: checkoutSessionConfig['public_key_id']
                         }
                     });
-                }.bind(this));
+                }.bind(this), true);
             },
 
             /**

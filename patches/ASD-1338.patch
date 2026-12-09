@@ -1,0 +1,711 @@
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Block/Validate.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Block/Validate.php
+index c9ac67e7..902359ad 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Block/Validate.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Block/Validate.php
+@@ -35,6 +35,18 @@ public function getContinueAsGuestUrl()
+         return $this->_urlBuilder->getUrl('checkout', ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]]);
+     }
+ 
++    /**
++     * Get the Amazon checkout session ID to carry through the password confirmation, if any
++     *
++     * @return string
++     */
++    public function getCheckoutSessionId()
++    {
++        $checkoutSessionId = (string)$this->getRequest()->getParam('amazonCheckoutSessionId');
++
++        return preg_match('/^[A-Za-z0-9-]{1,100}$/', $checkoutSessionId) ? $checkoutSessionId : '';
++    }
++
+     public function isGuestCheckoutEnabled()
+     {
+         return $this->_scopeConfig->getValue('checkout/options/guest_checkout');
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login.php
+index e80a5838..8b009732 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login.php
+@@ -20,6 +20,7 @@
+ use Amazon\PayV2\Api\Data\AmazonCustomerInterface;
+ use Amazon\PayV2\Domain\AmazonCustomerFactory;
+ use Amazon\PayV2\Model\AmazonConfig;
++use Amazon\PayV2\Model\SignInState;
+ use Amazon\PayV2\Model\Validator\AccessTokenRequestValidator;
+ use Magento\Customer\Model\Account\Redirect as AccountRedirect;
+ use Amazon\PayV2\Helper\Session;
+@@ -28,6 +29,7 @@
+ use Magento\Customer\Model\Url;
+ use Magento\Framework\App\Action\Action;
+ use Magento\Framework\App\Action\Context;
++use Magento\Framework\App\ObjectManager;
+ use Magento\Store\Model\StoreManager;
+ use Psr\Log\LoggerInterface;
+ use Amazon\PayV2\Model\Customer\MatcherInterface;
+@@ -112,6 +114,11 @@ abstract class Login extends Action
+ 
+     protected $checkoutSessionManagement;
+ 
++    /**
++     * @var SignInState
++     */
++    protected $signInState;
++
+     /**
+      * Login constructor.
+      * @param Context $context
+@@ -129,6 +136,8 @@ abstract class Login extends Action
+      * @param StoreManager $storeManager
+      * @param UrlInterface $url
+      * @param AccountManagementInterface $accountManagement
++     * @param CheckoutSessionManagementInterface $checkoutSessionManagement
++     * @param SignInState|null $signInState
+      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+      */
+     public function __construct(
+@@ -147,7 +156,8 @@ public function __construct(
+         StoreManager $storeManager,
+         UrlInterface $url,
+         AccountManagementInterface $accountManagement,
+-        CheckoutSessionManagementInterface $checkoutSessionManagement
++        CheckoutSessionManagementInterface $checkoutSessionManagement,
++        SignInState $signInState = null
+     ) {
+         $this->amazonCustomerFactory       = $amazonCustomerFactory;
+         $this->amazonAdapter               = $amazonAdapter;
+@@ -164,6 +174,7 @@ public function __construct(
+         $this->url                         = $url;
+         $this->accountManagement           = $accountManagement;
+         $this->checkoutSessionManagement   = $checkoutSessionManagement;
++        $this->signInState                 = $signInState ?: ObjectManager::getInstance()->get(SignInState::class);
+         parent::__construct($context);
+     }
+ 
+@@ -206,11 +217,15 @@ protected function isValidToken()
+     }
+ 
+     /**
+-     * @return string
++     * Redirect buyer to Magento customer login URL
++     *
++     * Without a referer back to this page, which would carry the buyer token into the login URL.
++     *
++     * @return \Magento\Framework\App\ResponseInterface
+      */
+     protected function getRedirectLogin()
+     {
+-        return $this->_redirect($this->customerUrl->getLoginUrl());
++        return $this->_redirect(Url::ROUTE_ACCOUNT_LOGIN);
+     }
+ 
+     /**
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Authorize.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Authorize.php
+index b85a10ea..0f5b95cd 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Authorize.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Authorize.php
+@@ -17,6 +17,7 @@
+ 
+ use Amazon\PayV2\Api\Data\AmazonCustomerInterface;
+ use Amazon\PayV2\Domain\ValidationCredentials;
++use Amazon\PayV2\Model\SignInState;
+ use Magento\Framework\Exception\ValidatorException;
+ use Magento\Framework\Exception\NotFoundException;
+ use Zend_Validate;
+@@ -36,6 +37,13 @@ public function execute()
+             return $this->getRedirectLogin();
+         }
+ 
++        // The return URL is a plain GET, so make sure this browser is the one that started the sign-in
++        if (!$this->signInState->validate($this->getRequest()->getParam(SignInState::PARAM_NAME))) {
++            $this->logger->error('Amazon Sign-in return rejected: missing or invalid sign-in state');
++            $this->messageManager->addErrorMessage(__('Your Amazon sign-in session has expired. Please try again.'));
++            return $this->getRedirectLogin();
++        }
++
+         $token = $this->getRequest()->getParam('buyerToken');
+ 
+         try {
+@@ -73,12 +81,10 @@ protected function processAmazonCustomer(AmazonCustomerInterface $amazonCustomer
+             return $this->createCustomer($amazonCustomer);
+         }
+ 
++        // An Amazon ID is never linked to an existing account without the password of that account,
++        // and this applies to a logged-in session too
+         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
+-            if (! $this->session->isLoggedIn()) {
+-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+-            }
+-
+-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
++            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+         }
+ 
+         return $customerData;
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Checkout.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Checkout.php
+index 135739ae..5eddadab 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Checkout.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/Checkout.php
+@@ -45,7 +45,9 @@ public function execute()
+                         $quote->save();
+                     }
+                 }
+-            } else {
++            } elseif (!$this->customerSession->isLoggedIn()) {
++                // Anyone can send a shopper to this return URL with their own checkout session, so it never
++                // matches or links the account of a logged-in customer: they just continue to the checkout
+                 $amazonCustomer = $this->createAmazonCustomerFromSession($checkoutSession);
+                 if ($amazonCustomer) {
+                     $processed = $this->processAmazonCustomer($amazonCustomer);
+@@ -54,7 +56,7 @@ public function execute()
+                         $this->session->setValidationCredentials($processed);
+                         $this->session->setAmazonCustomer($amazonCustomer);
+                         return $this->_redirect($this->_url->getUrl('*/*/validate', ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]]));
+-                    } elseif (!$this->customerSession->isLoggedIn()) {
++                    } else {
+                         $this->session->login($processed);
+                     }
+                 }
+@@ -81,12 +83,10 @@ protected function processAmazonCustomer(AmazonCustomerInterface $amazonCustomer
+             return $this->createCustomer($amazonCustomer);
+         }
+ 
++        // An Amazon ID is never linked to an existing account without the password of that account,
++        // and this applies to a logged-in session too
+         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
+-            if (! $this->session->isLoggedIn()) {
+-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+-            }
+-
+-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
++            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
+         }
+ 
+         return $customerData;
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/ValidatePost.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/ValidatePost.php
+index aba53204..65264d7a 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/ValidatePost.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Controller/Login/ValidatePost.php
+@@ -19,9 +19,12 @@
+ use Amazon\PayV2\Domain\ValidationCredentials;
+ use Amazon\PayV2\Helper\Session;
+ use Magento\Customer\Model\Account\Redirect as AccountRedirect;
++use Magento\Customer\Model\AuthenticationInterface;
+ use Magento\Customer\Model\CustomerRegistry;
+ use Magento\Framework\App\Action\Action;
+ use Magento\Framework\App\Action\Context;
++use Magento\Framework\App\ObjectManager;
++use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
+ use Magento\Framework\Encryption\Encryptor;
+ 
+ class ValidatePost extends Action
+@@ -51,15 +54,27 @@ class ValidatePost extends Action
+      */
+     private $customerLinkManagement;
+ 
++    /**
++     * @var FormKeyValidator
++     */
++    private $formKeyValidator;
++
++    /**
++     * @var AuthenticationInterface
++     */
++    private $authentication;
++
+     /**
+      * ValidatePost constructor.
+      *
+-     * @param Context                  $context
+-     * @param Session                  $session
+-     * @param AccountRedirect          $accountRedirect
+-     * @param CustomerRegistry         $customerRegistry
+-     * @param Encryptor                $encryptor
+-     * @param customerLinkManagement   $customerLinkManagement
++     * @param Context                      $context
++     * @param Session                      $session
++     * @param AccountRedirect              $accountRedirect
++     * @param CustomerRegistry             $customerRegistry
++     * @param Encryptor                    $encryptor
++     * @param customerLinkManagement       $customerLinkManagement
++     * @param FormKeyValidator|null        $formKeyValidator
++     * @param AuthenticationInterface|null $authentication
+      */
+     public function __construct(
+         Context $context,
+@@ -67,7 +82,9 @@ public function __construct(
+         AccountRedirect $accountRedirect,
+         CustomerRegistry $customerRegistry,
+         Encryptor $encryptor,
+-        CustomerLinkManagementInterface $customerLinkManagement
++        CustomerLinkManagementInterface $customerLinkManagement,
++        FormKeyValidator $formKeyValidator = null,
++        AuthenticationInterface $authentication = null
+     ) {
+         parent::__construct($context);
+ 
+@@ -76,25 +93,80 @@ public function __construct(
+         $this->customerRegistry       = $customerRegistry;
+         $this->encryptor              = $encryptor;
+         $this->customerLinkManagement = $customerLinkManagement;
++        $this->formKeyValidator       = $formKeyValidator
++            ?: ObjectManager::getInstance()->get(FormKeyValidator::class);
++        $this->authentication         = $authentication
++            ?: ObjectManager::getInstance()->get(AuthenticationInterface::class);
+     }
+ 
+     public function execute()
+     {
++        // Magento 2.2 has no HttpPostActionInterface, so check for POST and the form key here
++        if (!$this->getRequest()->isPost() || !$this->formKeyValidator->validate($this->getRequest())) {
++            $this->messageManager->addErrorMessage(
++                __('Your session has expired, please reload the page and try again.')
++            );
++            return $this->redirectToValidate();
++        }
++
+         $credentials = $this->session->getValidationCredentials();
+ 
+         if (null !== $credentials && $credentials instanceof ValidationCredentials) {
+-            $password = $this->getRequest()->getParam('password');
+-            $hash     = $this->customerRegistry->retrieveSecureData($credentials->getCustomerId())->getPasswordHash();
+-
+-            if ($this->encryptor->validateHash($password, $hash)) {
+-                $this->customerLinkManagement->updateLink($credentials->getCustomerId(), $credentials->getAmazonId());
+-                $this->session->loginById($credentials->getCustomerId());
+-            } else {
+-                $this->messageManager->addErrorMessage('The password supplied was incorrect');
+-                return $this->_redirect($this->_url->getRouteUrl('*/*/validate'));
++            $customerId = $credentials->getCustomerId();
++
++            // Check the password of the account being linked, honouring Magento's lockout rules
++            if ($this->authentication->isLocked($customerId)) {
++                $this->messageManager->addErrorMessage(__(
++                    'The account sign-in was incorrect or your account is disabled temporarily. '
++                    . 'Please wait and try again later.'
++                ));
++                return $this->redirectToValidate();
++            }
++
++            $password = (string)$this->getRequest()->getParam('password');
++            $hash     = (string)$this->customerRegistry->retrieveSecureData($customerId)->getPasswordHash();
++
++            if (!$this->encryptor->validateHash($password, $hash)) {
++                $this->authentication->processAuthenticationFailure($customerId);
++                $this->messageManager->addErrorMessage(__('The password supplied was incorrect'));
++                return $this->redirectToValidate();
++            }
++
++            $this->session->clearValidationCredentials();
++            $this->customerLinkManagement->updateLink($customerId, $credentials->getAmazonId());
++            $this->session->loginById($customerId);
++
++            // Linking started from Amazon checkout, so continue to the checkout
++            if ($checkoutSessionId = $this->getCheckoutSessionId()) {
++                return $this->_redirect('checkout', ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]]);
+             }
+         }
+ 
+         return $this->accountRedirect->getRedirect();
+     }
++
++    /**
++     * Redirect back to the password confirmation, keeping the Amazon checkout session if there is one
++     *
++     * @return \Magento\Framework\App\ResponseInterface
++     */
++    private function redirectToValidate()
++    {
++        $checkoutSessionId = $this->getCheckoutSessionId();
++        $query = $checkoutSessionId ? ['_query' => ['amazonCheckoutSessionId' => $checkoutSessionId]] : [];
++
++        return $this->_redirect($this->_url->getUrl('*/*/validate', $query));
++    }
++
++    /**
++     * Get the Amazon checkout session ID posted with the confirmation, if it looks valid
++     *
++     * @return string
++     */
++    private function getCheckoutSessionId()
++    {
++        $checkoutSessionId = (string)$this->getRequest()->getParam('amazonCheckoutSessionId');
++
++        return preg_match('/^[A-Za-z0-9-]{1,100}$/', $checkoutSessionId) ? $checkoutSessionId : '';
++    }
+ }
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Helper/Session.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Helper/Session.php
+index 0a109595..59f87baf 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Helper/Session.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Helper/Session.php
+@@ -114,6 +114,16 @@ public function getValidationCredentials()
+         return ($credentials) ?: null;
+     }
+ 
++    /**
++     * Remove validation credentials from session
++     *
++     * @return void
++     */
++    public function clearValidationCredentials()
++    {
++        $this->session->unsAmazonValidationCredentials();
++    }
++
+     /**
+      * Check if Magento account is logged in
+      *
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Adapter/AmazonPayV2Adapter.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Adapter/AmazonPayV2Adapter.php
+index 979dedbb..faa853f4 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Adapter/AmazonPayV2Adapter.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Adapter/AmazonPayV2Adapter.php
+@@ -60,6 +60,11 @@ class AmazonPayV2Adapter
+      */
+     private $url;
+ 
++    /**
++     * @var \Amazon\PayV2\Model\SignInState
++     */
++    private $signInState;
++
+     /**
+      * AmazonPayV2Adapter constructor.
+      * @param \Amazon\PayV2\Client\ClientFactoryInterface $clientFactory
+@@ -69,6 +74,7 @@ class AmazonPayV2Adapter
+      * @param \Amazon\PayV2\Helper\Data $amazonHelper
+      * @param \Amazon\PayV2\Logger\Logger $logger
+      * @pqram \Magento\Framework\UrlInterface $url
++     * @param \Amazon\PayV2\Model\SignInState|null $signInState
+      */
+     public function __construct(
+         \Amazon\PayV2\Client\ClientFactoryInterface $clientFactory,
+@@ -77,7 +83,8 @@ public function __construct(
+         \Magento\Quote\Api\CartRepositoryInterface $quoteRepository,
+         \Amazon\PayV2\Helper\Data $amazonHelper,
+         \Amazon\PayV2\Logger\Logger $logger,
+-        \Magento\Framework\UrlInterface $url
++        \Magento\Framework\UrlInterface $url,
++        \Amazon\PayV2\Model\SignInState $signInState = null
+     ) {
+         $this->clientFactory = $clientFactory;
+         $this->amazonConfig = $amazonConfig;
+@@ -86,6 +93,8 @@ public function __construct(
+         $this->amazonHelper = $amazonHelper;
+         $this->logger = $logger;
+         $this->url = $url;
++        $this->signInState = $signInState
++            ?: \Magento\Framework\App\ObjectManager::getInstance()->get(\Amazon\PayV2\Model\SignInState::class);
+     }
+ 
+     /**
+@@ -421,14 +430,19 @@ protected function getIdempotencyHeader()
+     }
+ 
+     /**
+-     * Generate login static signature for amazon.Pay.renderButton used by checkout.js
++     * Generate login signature for amazon.Pay.renderButton used by checkout.js
++     *
++     * The payload is per session, since signInReturnUrl carries the session's anti-CSRF sign-in state.
+      *
+      * @return string
+      */
+     public function generateLoginButtonPayload()
+     {
+         $payload = [
+-            'signInReturnUrl' => $this->url->getRouteUrl('amazon_payv2/login/authorize/'),
++            'signInReturnUrl' => $this->url->getUrl(
++                'amazon_payv2/login/authorize/',
++                ['_query' => [\Amazon\PayV2\Model\SignInState::PARAM_NAME => $this->signInState->get()]]
++            ),
+             'storeId' => $this->amazonConfig->getClientId(),
+             'signInScopes' => ['name', 'email'],
+         ];
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/CheckoutSessionManagement.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/CheckoutSessionManagement.php
+index 32e9a004..698b330b 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/CheckoutSessionManagement.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/CheckoutSessionManagement.php
+@@ -340,23 +340,28 @@ protected function convertToMagentoAddress(array $address, $isShippingAddress =
+     public function getConfig($cartId)
+     {
+         $result = [];
+-        if ($this->isAvailable($cartId)) {
++        if ($this->amazonConfig->isEnabled()) {
+             $loginButtonPayload = $this->amazonAdapter->generateLoginButtonPayload();
+-            $checkoutButtonPayload = $this->amazonAdapter->generateCheckoutButtonPayload();
+ 
++            // Sign-in doesn't depend on the cart, so its config is returned even if the cart can't use Amazon Pay
+             $result = [
+                 'merchant_id' => $this->amazonConfig->getMerchantId(),
+                 'currency' => $this->amazonConfig->getCurrencyCode(),
+                 'button_color' => $this->amazonConfig->getButtonColor(),
+                 'language' => $this->amazonConfig->getLanguage(),
+-                'pay_only' => $this->amazonHelper->isPayOnly($this->getCart($cartId)),
+                 'sandbox' => $this->amazonConfig->isSandboxEnabled(),
+                 'login_payload' => $loginButtonPayload,
+                 'login_signature' => $this->amazonAdapter->signButton($loginButtonPayload),
+-                'checkout_payload' => $checkoutButtonPayload,
+-                'checkout_signature' => $this->amazonAdapter->signButton($checkoutButtonPayload),
+                 'public_key_id' => $this->amazonConfig->getPublicKeyId(),
+             ];
++
++            if ($this->isAvailable($cartId)) {
++                $checkoutButtonPayload = $this->amazonAdapter->generateCheckoutButtonPayload();
++
++                $result['pay_only'] = $this->amazonHelper->isPayOnly($this->getCart($cartId));
++                $result['checkout_payload'] = $checkoutButtonPayload;
++                $result['checkout_signature'] = $this->amazonAdapter->signButton($checkoutButtonPayload);
++            }
+         }
+         return $result;
+     }
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Customer/SessionMatcher.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Customer/SessionMatcher.php
+index 52889a81..cd43593b 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Customer/SessionMatcher.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/Customer/SessionMatcher.php
+@@ -19,6 +19,12 @@
+ use Amazon\PayV2\Model\Customer\MatcherInterface;
+ use Magento\Customer\Model\Session;
+ 
++/**
++ * Matches the logged-in customer
++ *
++ * A match from this matcher doesn't prove the shopper owns the Amazon identity, so callers must never
++ * link a new Amazon ID to it without confirming the customer's password (see ValidationCredentials).
++ */
+ class SessionMatcher implements MatcherInterface
+ {
+     /**
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/SignInState.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/SignInState.php
+new file mode 100644
+index 00000000..9e862047
+--- /dev/null
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Model/SignInState.php
+@@ -0,0 +1,73 @@
++<?php
++/**
++ * Copyright © Amazon.com, Inc. or its affiliates. All Rights Reserved.
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License").
++ * You may not use this file except in compliance with the License.
++ * A copy of the License is located at
++ *
++ *  http://aws.amazon.com/apache2.0
++ *
++ * or in the "license" file accompanying this file. This file is distributed
++ * on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
++ * express or implied. See the License for the specific language governing
++ * permissions and limitations under the License.
++ */
++namespace Amazon\PayV2\Model;
++
++use Magento\Customer\Model\Session as CustomerSession;
++
++/**
++ * Per-session anti-CSRF value carried in the Amazon Sign-in return URL
++ */
++class SignInState
++{
++    const PARAM_NAME = 'amazonSignInState';
++
++    const SESSION_KEY = 'amazon_sign_in_state';
++
++    /**
++     * @var CustomerSession
++     */
++    private $session;
++
++    /**
++     * SignInState constructor
++     *
++     * @param CustomerSession $session
++     */
++    public function __construct(CustomerSession $session)
++    {
++        $this->session = $session;
++    }
++
++    /**
++     * Get the state value for the current session, generating one if needed
++     *
++     * @return string
++     */
++    public function get()
++    {
++        $state = $this->session->getData(self::SESSION_KEY);
++        if (!is_string($state) || $state === '') {
++            $state = bin2hex(random_bytes(32));
++            $this->session->setData(self::SESSION_KEY, $state);
++        }
++
++        return $state;
++    }
++
++    /**
++     * Check a returned state value against the session and consume it, so it can't be replayed
++     *
++     * @param mixed $state
++     * @return bool
++     */
++    public function validate($state)
++    {
++        $expected = $this->session->getData(self::SESSION_KEY, true);
++
++        return is_string($expected) && $expected !== ''
++            && is_string($state) && hash_equals($expected, $state);
++    }
++}
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Plugin/OrderCustomerManagement.php b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Plugin/OrderCustomerManagement.php
+index 5db7cda1..b3e59527 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Plugin/OrderCustomerManagement.php
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/Plugin/OrderCustomerManagement.php
+@@ -77,11 +77,29 @@ public function afterCreate(OrderCustomerManagementInterface $subject, $result,
+             $isAmazonPayment   = $paymentMethodName === Config::CODE;
+             $amazonCustomer    = $this->loginSessionHelper->getAmazonCustomer();
+ 
+-            if ($isAmazonPayment && $amazonCustomer) {
++            // The Amazon customer in session isn't proof of ownership on its own, so only link it
++            // to the new account when that account uses the same (Amazon-verified) email address
++            if ($isAmazonPayment && $amazonCustomer && $this->isSameEmail($amazonCustomer, $result)) {
+                 $this->customerLinkManagement->updateLink($result->getId(), $amazonCustomer->getId());
++                $this->loginSessionHelper->clearAmazonCustomer();
+             }
+         }
+ 
+         return $result;
+     }
++
++    /**
++     * True if the Amazon customer and the Magento customer have the same email address
++     *
++     * @param \Amazon\PayV2\Api\Data\AmazonCustomerInterface $amazonCustomer
++     * @param CustomerInterface $customer
++     * @return bool
++     */
++    private function isSameEmail($amazonCustomer, $customer)
++    {
++        $amazonEmail = (string)$amazonCustomer->getEmail();
++
++        return $amazonEmail !== ''
++            && strcasecmp($amazonEmail, (string)$customer->getEmail()) === 0;
++    }
+ }
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/di.xml b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/di.xml
+index 6f218452..df91163d 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/di.xml
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/di.xml
+@@ -262,10 +262,11 @@
+     <preference for="Amazon\PayV2\Api\Data\CustomerLinkSearchResultsInterface" type="Magento\Framework\Api\SearchResults" />
+     <type name="Amazon\PayV2\Model\Customer\MatcherInterface">
+         <arguments>
++            <!-- An existing link or the Amazon email decides the account; the session is only a fallback -->
+             <argument name="matchers" xsi:type="array">
+-                <item name="sessionmatcher" xsi:type="object">Amazon\PayV2\Model\Customer\SessionMatcher</item>
+                 <item name="idmatcher" xsi:type="object">Amazon\PayV2\Model\Customer\IdMatcher</item>
+                 <item name="emailmatcher" xsi:type="object">Amazon\PayV2\Model\Customer\EmailMatcher</item>
++                <item name="sessionmatcher" xsi:type="object">Amazon\PayV2\Model\Customer\SessionMatcher</item>
+             </argument>
+         </arguments>
+     </type>
+@@ -297,6 +298,11 @@
+             <argument name="matcher" xsi:type="object">Amazon\PayV2\Model\Customer\CompositeMatcher</argument>
+         </arguments>
+     </type>
++    <type name="Amazon\PayV2\Model\SignInState">
++        <arguments>
++            <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
++        </arguments>
++    </type>
+     <type name="Amazon\PayV2\Helper\Session">
+         <arguments>
+             <argument name="session" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/frontend/sections.xml b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/frontend/sections.xml
+index b415cb67..7653d5b3 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/frontend/sections.xml
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/etc/frontend/sections.xml
+@@ -6,4 +6,5 @@
+         <section name="checkout-data"/>
+         <section name="last-ordered-items"/>
+     </action>
++    <action name="amazon_payv2/login/validatepost"/>
+ </config>
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/i18n/en_US.csv b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/i18n/en_US.csv
+index ac3606d9..46c8111b 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/i18n/en_US.csv
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/i18n/en_US.csv
+@@ -5,3 +5,5 @@
+ "This transaction was cancelled. Please try again.","The transaction has been canceled, please try again."
+ "This transaction was declined. Please try again using a different payment method.","The transaction has been declined, please try to use another payment method."
+ "or continue with Standard Checkout","or continue with Standard Checkout"
++"Your Amazon sign-in session has expired. Please try again.","Your Amazon sign-in session has expired. Please try again."
++"Your session has expired, please reload the page and try again.","Your session has expired, please reload the page and try again."
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/templates/form/validate.phtml b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/templates/form/validate.phtml
+index b2069a95..98ceb69b 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/templates/form/validate.phtml
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/templates/form/validate.phtml
+@@ -30,6 +30,11 @@
+                   method="post"
+                   id="form-validate"
+                   data-mage-init='{"validation":{}}'>
++                <?= $block->getBlockHtml('formkey') ?>
++                <?php if ($checkoutSessionId = $block->getCheckoutSessionId()): ?>
++                <input type="hidden" name="amazonCheckoutSessionId"
++                       value="<?= $block->escapeHtmlAttr($checkoutSessionId) ?>">
++                <?php endif; ?>
+ 
+                 <fieldset class="fieldset" data-hasrequired="<?= $block->escapeHtml(__('* Required Fields')) ?>">
+                     <div class="field email required">
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/action/checkout-session-config-load.js b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/action/checkout-session-config-load.js
+index 3050d36e..378e73d1 100644
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/action/checkout-session-config-load.js
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/action/checkout-session-config-load.js
+@@ -30,9 +30,9 @@ define([
+         }
+         return localStorage;
+     };
+-    return function (callback) {
++    return function (callback, forceReload) {
+         var cartId = customerData.get('cart')()['data_id'] || window.checkout.storeId;
+-        if (cartId !== getLocalStorage().get('cart_id')) {
++        if (forceReload || cartId !== getLocalStorage().get('cart_id')) {
+             callbacks.push(callback);
+             if (callbacks.length == 1) {
+                 remoteStorage.get(url.build('amazon_payv2/checkout/config')).done(function (config) {
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-button.js b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-button.js
+index 06df6372..8cc113a1 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-button.js
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-button.js
+@@ -41,7 +41,8 @@ define([
+ 
+             _loadButtonConfig: function (callback) {
+                 checkoutSessionConfigLoad(function (checkoutSessionConfig) {
+-                    if (!$.isEmptyObject(checkoutSessionConfig)) {
++                    // The config can hold only the sign-in part when the cart can't use Amazon Pay
++                    if (checkoutSessionConfig && checkoutSessionConfig['checkout_payload']) {
+                         callback({
+                             merchantId: checkoutSessionConfig['merchant_id'],
+                             ledgerCurrency: checkoutSessionConfig['currency'],
+diff --git a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-login-button.js b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-login-button.js
+index 4ddf9c3e..468ae490 100755
+--- a/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-login-button.js
++++ b/vendor/amzn/amazon-pay-v2-magento-2-module/src/PayV2/view/frontend/web/js/amazon-login-button.js
+@@ -30,7 +30,13 @@ define([
+             },
+ 
+             _loadButtonConfig: function (config, callback) {
++                // Always reload: the sign-in payload carries a single-use, per-session anti-CSRF state
+                 checkoutSessionConfigLoad(function (checkoutSessionConfig) {
++                    // Empty when Amazon Pay is disabled for the current store/currency
++                    if (!checkoutSessionConfig || !checkoutSessionConfig['login_payload']) {
++                        this.element.empty();
++                        return;
++                    }
+                     callback({
+                         merchantId: checkoutSessionConfig['merchant_id'],
+                         ledgerCurrency: checkoutSessionConfig['currency'],
+@@ -46,7 +52,7 @@ define([
+                             publicKeyId: checkoutSessionConfig['public_key_id']
+                         }
+                     });
+-                }.bind(this));
++                }.bind(this), true);
+             },
+ 
+             /**

@@ -41,7 +41,8 @@ define([
 
             _loadButtonConfig: function (callback) {
                 checkoutSessionConfigLoad(function (checkoutSessionConfig) {
-                    if (!$.isEmptyObject(checkoutSessionConfig)) {
+                    // The config can hold only the sign-in part when the cart can't use Amazon Pay
+                    if (checkoutSessionConfig && checkoutSessionConfig['checkout_payload']) {
                         callback({
                             merchantId: checkoutSessionConfig['merchant_id'],
                             ledgerCurrency: checkoutSessionConfig['currency'],

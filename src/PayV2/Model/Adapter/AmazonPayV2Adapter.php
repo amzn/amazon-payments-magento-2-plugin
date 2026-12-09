@@ -61,6 +61,11 @@ class AmazonPayV2Adapter
     private $url;
 
     /**
+     * @var \Amazon\PayV2\Model\SignInState
+     */
+    private $signInState;
+
+    /**
      * AmazonPayV2Adapter constructor.
      * @param \Amazon\PayV2\Client\ClientFactoryInterface $clientFactory
      * @param \Amazon\PayV2\Model\AmazonConfig $amazonConfig
@@ -69,6 +74,7 @@ class AmazonPayV2Adapter
      * @param \Amazon\PayV2\Helper\Data $amazonHelper
      * @param \Amazon\PayV2\Logger\Logger $logger
      * @pqram \Magento\Framework\UrlInterface $url
+     * @param \Amazon\PayV2\Model\SignInState|null $signInState
      */
     public function __construct(
         \Amazon\PayV2\Client\ClientFactoryInterface $clientFactory,
@@ -77,7 +83,8 @@ class AmazonPayV2Adapter
         \Magento\Quote\Api\CartRepositoryInterface $quoteRepository,
         \Amazon\PayV2\Helper\Data $amazonHelper,
         \Amazon\PayV2\Logger\Logger $logger,
-        \Magento\Framework\UrlInterface $url
+        \Magento\Framework\UrlInterface $url,
+        \Amazon\PayV2\Model\SignInState $signInState = null
     ) {
         $this->clientFactory = $clientFactory;
         $this->amazonConfig = $amazonConfig;
@@ -86,6 +93,8 @@ class AmazonPayV2Adapter
         $this->amazonHelper = $amazonHelper;
         $this->logger = $logger;
         $this->url = $url;
+        $this->signInState = $signInState
+            ?: \Magento\Framework\App\ObjectManager::getInstance()->get(\Amazon\PayV2\Model\SignInState::class);
     }
 
     /**
@@ -421,14 +430,19 @@ class AmazonPayV2Adapter
     }
 
     /**
-     * Generate login static signature for amazon.Pay.renderButton used by checkout.js
+     * Generate login signature for amazon.Pay.renderButton used by checkout.js
+     *
+     * The payload is per session, since signInReturnUrl carries the session's anti-CSRF sign-in state.
      *
      * @return string
      */
     public function generateLoginButtonPayload()
     {
         $payload = [
-            'signInReturnUrl' => $this->url->getRouteUrl('amazon_payv2/login/authorize/'),
+            'signInReturnUrl' => $this->url->getUrl(
+                'amazon_payv2/login/authorize/',
+                ['_query' => [\Amazon\PayV2\Model\SignInState::PARAM_NAME => $this->signInState->get()]]
+            ),
             'storeId' => $this->amazonConfig->getClientId(),
             'signInScopes' => ['name', 'email'],
         ];

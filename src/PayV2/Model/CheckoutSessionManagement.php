@@ -340,23 +340,28 @@ class CheckoutSessionManagement implements \Amazon\PayV2\Api\CheckoutSessionMana
     public function getConfig($cartId)
     {
         $result = [];
-        if ($this->isAvailable($cartId)) {
+        if ($this->amazonConfig->isEnabled()) {
             $loginButtonPayload = $this->amazonAdapter->generateLoginButtonPayload();
-            $checkoutButtonPayload = $this->amazonAdapter->generateCheckoutButtonPayload();
 
+            // Sign-in doesn't depend on the cart, so its config is returned even if the cart can't use Amazon Pay
             $result = [
                 'merchant_id' => $this->amazonConfig->getMerchantId(),
                 'currency' => $this->amazonConfig->getCurrencyCode(),
                 'button_color' => $this->amazonConfig->getButtonColor(),
                 'language' => $this->amazonConfig->getLanguage(),
-                'pay_only' => $this->amazonHelper->isPayOnly($this->getCart($cartId)),
                 'sandbox' => $this->amazonConfig->isSandboxEnabled(),
                 'login_payload' => $loginButtonPayload,
                 'login_signature' => $this->amazonAdapter->signButton($loginButtonPayload),
-                'checkout_payload' => $checkoutButtonPayload,
-                'checkout_signature' => $this->amazonAdapter->signButton($checkoutButtonPayload),
                 'public_key_id' => $this->amazonConfig->getPublicKeyId(),
             ];
+
+            if ($this->isAvailable($cartId)) {
+                $checkoutButtonPayload = $this->amazonAdapter->generateCheckoutButtonPayload();
+
+                $result['pay_only'] = $this->amazonHelper->isPayOnly($this->getCart($cartId));
+                $result['checkout_payload'] = $checkoutButtonPayload;
+                $result['checkout_signature'] = $this->amazonAdapter->signButton($checkoutButtonPayload);
+            }
         }
         return $result;
     }
