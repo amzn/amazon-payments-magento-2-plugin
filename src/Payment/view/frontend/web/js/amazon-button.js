@@ -18,12 +18,13 @@ define([
     'Magento_Customer/js/section-config',
     'Amazon_Payment/js/model/amazonPaymentConfig',
     'amazonCsrf',
+    'amazonAuthorize',
     'Magento_Checkout/js/model/full-screen-loader',
     'modernizr/modernizr',
     'amazonCore',
     'jquery/ui',
     'mage/cookies'
-], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, fullScreenLoader) {
+], function ($, customerData, sectionConfig, amazonPaymentConfig, amazonCsrf, amazonAuthorize, fullScreenLoader) {
     "use strict";
 
     var _this,
@@ -83,7 +84,7 @@ define([
                 customerData.invalidate(sections);
             }
             $.mage.cookies.set('amazon_Login_accessToken', event.access_token);
-            window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
+            amazonAuthorize.redirect(_this.options.redirectUrl, event.access_token);
         },
         _popupCallback: function () {
             return _this.usePopUp() ? _this.secureHttpsCallback : amazonPaymentConfig.getValue('oAuthHashRedirectUrl');

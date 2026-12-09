@@ -1,0 +1,27 @@
+diff --git a/Block/Adminhtml/System/Config/Form/Version.php b/Block/Adminhtml/System/Config/Form/Version.php
+index 58a12501..ae36071f 100644
+--- a/Block/Adminhtml/System/Config/Form/Version.php
++++ b/Block/Adminhtml/System/Config/Form/Version.php
+@@ -57,6 +57,7 @@ class Version extends \Magento\Config\Block\System\Config\Form\Field
+             return __('--');
+         }
+         */
+-        return "1.1.3";
++        // The Amazon Sign-in account linking update adds ".1" to the version it reports
++        return "1.1.3.1";
+     }
+ }
+diff --git a/Model/Config/SimplePath.php b/Model/Config/SimplePath.php
+index 6439cd0f..8be9e4b7 100644
+--- a/Model/Config/SimplePath.php
++++ b/Model/Config/SimplePath.php
+@@ -385,7 +385,8 @@ class SimplePath
+         $urlArray = array_unique($urlArray);
+ 
+         $version = $this->moduleList->getOne('Amazon_Core');
+-        $coreVersion = ($version && isset($version['setup_version'])) ? $version['setup_version'] : '--';
++        // The Amazon Sign-in account linking update adds ".1" to the version it reports
++        $coreVersion = ($version && isset($version['setup_version'])) ? $version['setup_version'] . '.1' : '--';
+ 
+         $currency = $this->getConfig('currency/options/default');
+ 
