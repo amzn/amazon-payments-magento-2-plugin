@@ -1,0 +1,14 @@
+diff --git a/view/frontend/web/js/amazon-button.js b/view/frontend/web/js/amazon-button.js
+index 87bf11f..198b12f 100644
+--- a/view/frontend/web/js/amazon-button.js
++++ b/view/frontend/web/js/amazon-button.js
+@@ -98,7 +98,8 @@ define([
+                     customerData.invalidate(sections);
+                 }
+                 $.mage.cookies.set('amazon_Login_accessToken', event.access_token);
+-                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token;
++                window.location = _this.options.redirectUrl + '?access_token=' + event.access_token +
++                    '&state=' + encodeURIComponent(event.state);
+                 // jscs:enable requireCamelCaseOrUpperCaseIdentifiers
+             },
+ 

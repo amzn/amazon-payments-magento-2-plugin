@@ -17,6 +17,7 @@ namespace Amazon\Login\Controller\Login;
 
 use Amazon\Core\Api\Data\AmazonCustomerInterface;
 use Amazon\Login\Domain\ValidationCredentials;
+use Amazon\Login\Model\SignInState;
 use Magento\Framework\Exception\ValidatorException;
 use Magento\Framework\Exception\NotFoundException;
 use Zend_Validate;
@@ -41,6 +42,13 @@ class Authorize extends \Amazon\Login\Controller\Login
         }
 
         if (!$this->isValidToken()) {
+            return $this->getRedirectLogin();
+        }
+
+        // The return URL is a plain GET, so make sure this browser is the one that started the login
+        if (!$this->signInState->validate($this->getRequest()->getParam(SignInState::PARAM_NAME))) {
+            $this->logger->error('Amazon login return rejected: missing or invalid state');
+            $this->messageManager->addErrorMessage(__('Your Amazon sign-in session has expired. Please try again.'));
             return $this->getRedirectLogin();
         }
 
@@ -71,6 +79,15 @@ class Authorize extends \Amazon\Login\Controller\Login
         return $this->getRedirectAccount();
     }
 
+    /**
+     * Match the Amazon customer to a Magento customer, or create one
+     *
+     * An Amazon ID is never linked to an existing account without the password of that account,
+     * even when a customer is logged in.
+     *
+     * @param AmazonCustomerInterface $amazonCustomer
+     * @return \Magento\Customer\Api\Data\CustomerInterface|ValidationCredentials
+     */
     protected function processAmazonCustomer(AmazonCustomerInterface $amazonCustomer)
     {
         $customerData = $this->matcher->match($amazonCustomer);
@@ -80,11 +97,7 @@ class Authorize extends \Amazon\Login\Controller\Login
         }
 
         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
-            if (! $this->session->isLoggedIn()) {
-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
-            }
-
-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
+            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
         }
 
         return $customerData;
