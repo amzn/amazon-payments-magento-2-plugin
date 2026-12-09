@@ -32,6 +32,14 @@ class Authorize extends \Amazon\Login\Controller\Login
             throw new NotFoundException(__('Action is not available'));
         }
 
+        // Another site can send a shopper here with its own access token, so make sure this browser's
+        // sign-in script posted it
+        if (!$this->isValidRequest()) {
+            $this->logger->error('Amazon Login return rejected: not a POST with a valid form key');
+            $this->messageManager->addErrorMessage(__('Your Amazon sign-in session has expired. Please try again.'));
+            return $this->getRedirectLogin();
+        }
+
         if (!$this->isValidToken()) {
             return $this->getRedirectLogin();
         }
@@ -71,12 +79,10 @@ class Authorize extends \Amazon\Login\Controller\Login
             return $this->createCustomer($amazonCustomer);
         }
 
+        // An Amazon ID is never linked to an existing account without the password of that account,
+        // and this applies to a logged-in session too
         if ($amazonCustomer->getId() != $customerData->getExtensionAttributes()->getAmazonId()) {
-            if (! $this->session->isLoggedIn()) {
-                return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
-            }
-
-            $this->customerLinkManagement->updateLink($customerData->getId(), $amazonCustomer->getId());
+            return new ValidationCredentials($customerData->getId(), $amazonCustomer->getId());
         }
 
         return $customerData;
