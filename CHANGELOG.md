@@ -1,5 +1,9 @@
 # Change Log
 
+## 5.18.7
+* Improved validation of the store URL used after a cancelled Amazon checkout
+* Improved handling of the return from a cancelled Amazon checkout
+
 ## 5.18.6
 * Improved account linking for Amazon Sign-in
 * Improved handling of the return from Amazon checkout for signed-in customers
